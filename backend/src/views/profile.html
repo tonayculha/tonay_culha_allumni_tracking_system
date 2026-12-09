@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alumni Tracking System | My Profile</title>
+  <meta name="description" content="Personal Alumni Hub dashboard showing your profile, role badge, job applications, and posted opportunities.">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header>
+    <div class="nav-container">
+      <a href="/home" class="brand" aria-label="Alumni Hub Home">
+        <span class="brand-crest" aria-hidden="true">AH</span>
+        <span>Alumni Hub</span>
+        <span class="brand-badge">Network</span>
+      </a>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+        <ul>
+          <li><a href="/home">Home</a></li>
+          <li><a href="/jobs">Jobs</a></li>
+          <li><a href="/profile" class="active" aria-current="page">My Profile</a></li>
+          <li><a href="/logout">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="main-content" tabindex="-1"></div>
+
+    <section class="page-header" aria-labelledby="profile-heading">
+      <div class="page-header-copy">
+        <div class="hero-tag">Member Dashboard &bull; Personal Workspace</div>
+        <h1 id="profile-heading">
+          <span id="profile-name">Loading profile...</span>
+          <span id="profile-role-badge" class="badge badge-default" style="vertical-align: middle; margin-left: 0.5rem;">member</span>
+        </h1>
+        <p id="profile-subtitle">
+          Review your account credentials, track your submitted job applications, and manage career opportunities you have published.
+        </p>
+      </div>
+      <div class="btn-group">
+        <a href="/jobs" class="btn btn-primary">Browse Jobs</a>
+        <a id="btn-admin-shortcut" href="/admin" class="btn btn-secondary" style="display: none;">Admin Panel</a>
+        <a href="/logout" class="btn btn-ghost">Logout</a>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Personal activity metrics">
+      <div class="stat-box">
+        <div id="stat-my-apps" class="stat-num">0</div>
+        <div class="stat-label">My Applications</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-my-jobs" class="stat-num">0</div>
+        <div class="stat-label">My Posted Jobs</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-my-role" class="stat-num" style="text-transform: capitalize;">—</div>
+        <div class="stat-label">Assigned Role</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-member-since" class="stat-num" style="font-size: 1.25rem;">—</div>
+        <div class="stat-label">Member Since</div>
+      </div>
+    </section>
+
+    <section class="toolbar-card" aria-labelledby="account-details-heading" style="margin-bottom: 2rem;">
+      <h2 id="account-details-heading" style="margin-top: 0; margin-bottom: 1rem;">Account Details</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+        <div>
+          <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.25rem;">Full Name</div>
+          <div id="detail-name" style="font-weight: 600; color: var(--text-primary);">—</div>
+        </div>
+        <div>
+          <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.25rem;">Email Address</div>
+          <div id="detail-email"><code id="detail-email-code">—</code></div>
+        </div>
+        <div>
+          <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.25rem;">Member ID</div>
+          <div><code id="detail-id" style="font-size: 0.8rem;">—</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="my-applications-heading" style="margin-bottom: 2.5rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <h2 id="my-applications-heading" style="margin: 0;">My Job Applications</h2>
+        <a href="/jobs" class="btn btn-secondary btn-sm">Explore Opportunities</a>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Role Title</th>
+              <th>Company</th>
+              <th>Status</th>
+              <th>Submitted</th>
+            </tr>
+          </thead>
+          <tbody id="profile-apps-tbody">
+            <tr>
+              <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                Loading your applications...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="my-jobs-heading">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <h2 id="my-jobs-heading" style="margin: 0;">My Posted Opportunities</h2>
+        <a href="/jobs" class="btn btn-secondary btn-sm">Post Opportunity</a>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>Published</th>
+            </tr>
+          </thead>
+          <tbody id="profile-jobs-tbody">
+            <tr>
+              <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                Loading your posted jobs...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/nav.js"></script>
+  <script>
+    (function initProfilePage() {
+      const escapeHtml = (str) =>
+        String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      const formatDate = (iso) => {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+      };
+
+      const getRoleBadgeClass = (role) => {
+        const normalized = String(role || 'student').toLowerCase();
+        if (normalized === 'admin') return 'badge badge-admin';
+        if (normalized === 'alumni') return 'badge badge-alumni';
+        if (normalized === 'student') return 'badge badge-student';
+        return 'badge badge-default';
+      };
+
+      const getStatusBadgeClass = (status) => {
+        const normalized = String(status || 'applied').toLowerCase();
+        if (normalized === 'interview') return 'badge badge-interview';
+        if (normalized === 'accepted') return 'badge badge-accepted';
+        if (normalized === 'rejected') return 'badge badge-rejected';
+        return 'badge badge-applied';
+      };
+
+      const loadProfile = async () => {
+        try {
+          const res = await fetch('/api/auth/profile', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+          });
+
+          if (res.status === 401) {
+            window.location.href = '/login?redirect=/profile';
+            return;
+          }
+
+          if (!res.ok) {
+            throw new Error('Failed to load profile data.');
+          }
+
+          const data = await res.json();
+          const user = data.user || {};
+          const applications = Array.isArray(data.applications) ? data.applications : [];
+          const postedJobs = Array.isArray(data.postedJobs) ? data.postedJobs : [];
+          const role = String(user.role || 'student').toLowerCase();
+
+          document.getElementById('profile-name').textContent = user.name || 'Alumni Hub Member';
+          const badge = document.getElementById('profile-role-badge');
+          badge.textContent = role;
+          badge.className = getRoleBadgeClass(role);
+
+          document.getElementById('detail-name').textContent = user.name || '—';
+          document.getElementById('detail-email-code').textContent = user.email || '—';
+          document.getElementById('detail-id').textContent = user.id || '—';
+
+          document.getElementById('stat-my-apps').textContent = String(applications.length);
+          document.getElementById('stat-my-jobs').textContent = String(postedJobs.length);
+          document.getElementById('stat-my-role').textContent = role;
+          document.getElementById('stat-member-since').textContent = formatDate(user.createdAt);
+
+          if (role === 'admin') {
+            const adminBtn = document.getElementById('btn-admin-shortcut');
+            if (adminBtn) adminBtn.style.display = 'inline-flex';
+          }
+
+          const appsTbody = document.getElementById('profile-apps-tbody');
+          if (applications.length === 0) {
+            appsTbody.innerHTML = `
+              <tr>
+                <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                  You have not submitted any job applications yet. <a href="/jobs">Browse open roles</a>.
+                </td>
+              </tr>
+            `;
+          } else {
+            appsTbody.innerHTML = applications
+              .map((app) => `
+                <tr>
+                  <td><strong>${escapeHtml(app.jobTitle || 'Job Opportunity')}</strong></td>
+                  <td>${escapeHtml(app.company || 'Partner Organization')}</td>
+                  <td><span class="${getStatusBadgeClass(app.status)}">${escapeHtml(app.status || 'applied')}</span></td>
+                  <td>${escapeHtml(formatDate(app.createdAt))}</td>
+                </tr>
+              `)
+              .join('');
+          }
+
+          const jobsTbody = document.getElementById('profile-jobs-tbody');
+          if (postedJobs.length === 0) {
+            jobsTbody.innerHTML = `
+              <tr>
+                <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                  You have not posted any job opportunities yet. <a href="/jobs">Post an opportunity</a>.
+                </td>
+              </tr>
+            `;
+          } else {
+            jobsTbody.innerHTML = postedJobs
+              .map((job) => `
+                <tr>
+                  <td><strong>${escapeHtml(job.title)}</strong></td>
+                  <td>${escapeHtml(job.company)}</td>
+                  <td>${escapeHtml(job.location || 'Unspecified')}</td>
+                  <td>${escapeHtml(formatDate(job.createdAt))}</td>
+                </tr>
+              `)
+              .join('');
+          }
+        } catch (err) {
+          document.getElementById('profile-name').textContent = 'Unable to load profile';
+        }
+      };
+
+      loadProfile();
+    })();
+  </script>
+</body>
+</html>

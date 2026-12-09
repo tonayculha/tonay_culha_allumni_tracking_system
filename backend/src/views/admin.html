@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alumni Tracking System | Admin Panel</title>
+  <meta name="description" content="Alumni Hub administration console for RBAC role assignment, user management, and job posting moderation.">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header>
+    <div class="nav-container">
+      <a href="/home" class="brand" aria-label="Alumni Hub Home">
+        <span class="brand-crest" aria-hidden="true">AH</span>
+        <span>Alumni Hub</span>
+        <span class="brand-badge">Admin</span>
+      </a>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+        <ul>
+          <li><a href="/home">Home</a></li>
+          <li><a href="/jobs">Jobs</a></li>
+          <li><a href="/profile">My Profile</a></li>
+          <li><a href="/admin" class="active" aria-current="page">Admin Panel</a></li>
+          <li><a href="/logout">Logout</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="main-content" tabindex="-1"></div>
+
+    <section class="page-header" aria-labelledby="admin-heading">
+      <div class="page-header-copy">
+        <div class="hero-tag">Governance &bull; RBAC Administration</div>
+        <h1 id="admin-heading">Admin Control Panel</h1>
+        <p>
+          Manage registered member accounts, assign role-based permissions (<code>student</code>, <code>alumni</code>, <code>admin</code>), and moderate active career postings.
+        </p>
+      </div>
+      <div class="btn-group">
+        <a href="/profile" class="btn btn-secondary">My Profile</a>
+        <a href="/jobs" class="btn btn-ghost">Career Board</a>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Administration metrics">
+      <div class="stat-box">
+        <div id="stat-total-users" class="stat-num">0</div>
+        <div class="stat-label">Registered Users</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-admin-users" class="stat-num">0</div>
+        <div class="stat-label">Administrators</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-member-users" class="stat-num">0</div>
+        <div class="stat-label">Students &amp; Alumni</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-total-jobs" class="stat-num">0</div>
+        <div class="stat-label">Job Postings</div>
+      </div>
+    </section>
+
+    <section class="toolbar-card" aria-label="Filter registered users">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <label for="admin-user-search" class="sr-only">Search users by name or email</label>
+          <input
+            type="text"
+            id="admin-user-search"
+            class="search-input"
+            placeholder="Search users by name or email..."
+          >
+          <label for="admin-role-filter" class="sr-only">Filter by role</label>
+          <select id="admin-role-filter" class="filter-select">
+            <option value="all">All Roles</option>
+            <option value="admin">Admin</option>
+            <option value="alumni">Alumni</option>
+            <option value="student">Student</option>
+          </select>
+        </div>
+        <button type="button" id="btn-refresh-admin" class="btn btn-secondary btn-sm">Refresh Data</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="users-table-heading" style="margin-bottom: 2.5rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <h2 id="users-table-heading" style="margin: 0;">User Accounts &amp; Role Assignment</h2>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Email</th>
+              <th>Current Role</th>
+              <th>Assign Role</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody">
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                Loading registered users...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="jobs-table-heading">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <h2 id="jobs-table-heading" style="margin: 0;">Job Postings Moderation</h2>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>Author</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-jobs-tbody">
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                Loading job postings...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/nav.js"></script>
+  <script>
+    (function initAdminPanel() {
+      let currentUserId = null;
+      let allUsers = [];
+      let allJobs = [];
+
+      const usersTbody = document.getElementById('admin-users-tbody');
+      const jobsTbody = document.getElementById('admin-jobs-tbody');
+      const searchInput = document.getElementById('admin-user-search');
+      const roleFilter = document.getElementById('admin-role-filter');
+      const refreshBtn = document.getElementById('btn-refresh-admin');
+      const toastContainer = document.getElementById('toast-container');
+
+      const escapeHtml = (str) =>
+        String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      const showToast = (message, type = 'success') => {
+        if (!toastContainer) return;
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.remove();
+        }, 3500);
+      };
+
+      const getRoleBadgeClass = (role) => {
+        const normalized = String(role || 'student').toLowerCase();
+        if (normalized === 'admin') return 'badge badge-admin';
+        if (normalized === 'alumni') return 'badge badge-alumni';
+        if (normalized === 'student') return 'badge badge-student';
+        return 'badge badge-default';
+      };
+
+      const updateStats = () => {
+        const totalUsersEl = document.getElementById('stat-total-users');
+        const adminUsersEl = document.getElementById('stat-admin-users');
+        const memberUsersEl = document.getElementById('stat-member-users');
+        const totalJobsEl = document.getElementById('stat-total-jobs');
+
+        const adminCount = allUsers.filter((u) => String(u.role).toLowerCase() === 'admin').length;
+        const memberCount = allUsers.length - adminCount;
+
+        if (totalUsersEl) totalUsersEl.textContent = String(allUsers.length);
+        if (adminUsersEl) adminUsersEl.textContent = String(adminCount);
+        if (memberUsersEl) memberUsersEl.textContent = String(memberCount);
+        if (totalJobsEl) totalJobsEl.textContent = String(allJobs.length);
+      };
+
+      const renderUsers = () => {
+        const queryText = (searchInput?.value || '').trim().toLowerCase();
+        const roleVal = roleFilter?.value || 'all';
+
+        const filtered = allUsers.filter((u) => {
+          const matchesQuery =
+            !queryText ||
+            String(u.name || '').toLowerCase().includes(queryText) ||
+            String(u.email || '').toLowerCase().includes(queryText);
+          const matchesRole = roleVal === 'all' || String(u.role || '').toLowerCase() === roleVal;
+          return matchesQuery && matchesRole;
+        });
+
+        if (filtered.length === 0) {
+          usersTbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                No matching user accounts found.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        usersTbody.innerHTML = filtered
+          .map((u) => {
+            const isSelf = currentUserId && u.id === currentUserId;
+            const role = String(u.role || 'student').toLowerCase();
+            return `
+              <tr data-user-id="${escapeHtml(u.id)}">
+                <td>
+                  <strong>${escapeHtml(u.name)}</strong>
+                  ${isSelf ? '<span class="badge badge-default" style="margin-left: 0.4rem;">You</span>' : ''}
+                </td>
+                <td><code>${escapeHtml(u.email)}</code></td>
+                <td><span class="${getRoleBadgeClass(role)}">${escapeHtml(role)}</span></td>
+                <td>
+                  <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <select class="filter-select role-select" aria-label="Role for ${escapeHtml(u.name)}" data-user-id="${escapeHtml(u.id)}" style="min-width: 120px;">
+                      <option value="student" ${role === 'student' ? 'selected' : ''}>student</option>
+                      <option value="alumni" ${role === 'alumni' ? 'selected' : ''}>alumni</option>
+                      <option value="admin" ${role === 'admin' ? 'selected' : ''}>admin</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm btn-save-role" data-user-id="${escapeHtml(u.id)}">Save</button>
+                  </div>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm btn-delete-user"
+                    data-user-id="${escapeHtml(u.id)}"
+                    data-user-name="${escapeHtml(u.name)}"
+                    ${isSelf ? 'disabled title="Cannot delete your own active account"' : ''}
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      };
+
+      const renderJobs = () => {
+        if (allJobs.length === 0) {
+          jobsTbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                No job postings found.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        jobsTbody.innerHTML = allJobs
+          .map((job) => `
+            <tr data-job-id="${escapeHtml(job.id)}">
+              <td><strong>${escapeHtml(job.title)}</strong></td>
+              <td>${escapeHtml(job.company)}</td>
+              <td>${escapeHtml(job.location || 'Unspecified')}</td>
+              <td>${escapeHtml(job.authorName || job.authorEmail || 'Alumni Member')}</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm btn-delete-job"
+                  data-job-id="${escapeHtml(job.id)}"
+                  data-job-title="${escapeHtml(job.title)}"
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          `)
+          .join('');
+      };
+
+      const loadData = async () => {
+        try {
+          const [meRes, usersRes, jobsRes] = await Promise.all([
+            fetch('/api/auth/me', { credentials: 'same-origin' }),
+            fetch('/api/admin/users', { credentials: 'same-origin' }),
+            fetch('/api/admin/jobs', { credentials: 'same-origin' }),
+          ]);
+
+          if (meRes.ok) {
+            const meData = await meRes.json();
+            currentUserId = meData.user ? meData.user.id : null;
+          }
+
+          if (!usersRes.ok || !jobsRes.ok) {
+            throw new Error('Failed to load admin resources.');
+          }
+
+          const usersData = await usersRes.json();
+          const jobsData = await jobsRes.json();
+
+          allUsers = Array.isArray(usersData.users) ? usersData.users : [];
+          allJobs = Array.isArray(jobsData.jobs) ? jobsData.jobs : [];
+
+          updateStats();
+          renderUsers();
+          renderJobs();
+        } catch (err) {
+          showToast(err.message || 'Unable to load admin data.', 'error');
+        }
+      };
+
+      usersTbody?.addEventListener('click', async (event) => {
+        const saveBtn = event.target.closest('.btn-save-role');
+        if (saveBtn) {
+          const userId = saveBtn.getAttribute('data-user-id');
+          const row = saveBtn.closest('tr');
+          const select = row?.querySelector('.role-select');
+          const newRole = select?.value;
+          if (!userId || !newRole) return;
+
+          saveBtn.disabled = true;
+          try {
+            const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ role: newRole }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(data.message || 'Failed to update role.');
+            }
+            allUsers = allUsers.map((u) => (u.id === userId ? data.user : u));
+            updateStats();
+            renderUsers();
+            showToast(`Updated role to "${newRole}".`, 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
+          } finally {
+            saveBtn.disabled = false;
+          }
+          return;
+        }
+
+        const deleteBtn = event.target.closest('.btn-delete-user');
+        if (deleteBtn && !deleteBtn.disabled) {
+          const userId = deleteBtn.getAttribute('data-user-id');
+          const userName = deleteBtn.getAttribute('data-user-name') || 'this user';
+          if (!window.confirm(`Delete user "${userName}"? This will also remove their job postings and applications.`)) {
+            return;
+          }
+
+          deleteBtn.disabled = true;
+          try {
+            const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
+              method: 'DELETE',
+              credentials: 'same-origin',
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(data.message || 'Failed to delete user.');
+            }
+            allUsers = allUsers.filter((u) => u.id !== userId);
+            updateStats();
+            renderUsers();
+            showToast(`Deleted user "${userName}".`, 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
+            deleteBtn.disabled = false;
+          }
+        }
+      });
+
+      jobsTbody?.addEventListener('click', async (event) => {
+        const deleteBtn = event.target.closest('.btn-delete-job');
+        if (!deleteBtn) return;
+
+        const jobId = deleteBtn.getAttribute('data-job-id');
+        const jobTitle = deleteBtn.getAttribute('data-job-title') || 'this job posting';
+        if (!window.confirm(`Delete job posting "${jobTitle}"?`)) {
+          return;
+        }
+
+        deleteBtn.disabled = true;
+        try {
+          const res = await fetch(`/api/admin/jobs/${encodeURIComponent(jobId)}`, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.message || 'Failed to delete job posting.');
+          }
+          allJobs = allJobs.filter((j) => j.id !== jobId);
+          updateStats();
+          renderJobs();
+          showToast(`Deleted job posting "${jobTitle}".`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          deleteBtn.disabled = false;
+        }
+      });
+
+      searchInput?.addEventListener('input', renderUsers);
+      roleFilter?.addEventListener('change', renderUsers);
+      refreshBtn?.addEventListener('click', loadData);
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>

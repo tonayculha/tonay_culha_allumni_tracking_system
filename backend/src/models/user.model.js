@@ -111,25 +111,45 @@ class UserModel {
   }
 
   /**
+   * Find user by email including password_hash for authentication
+   * @param {string} email
+   * @returns {Promise<Object|null>}
+   */
+  async findByEmailWithPassword(email) {
+    if (!email || typeof email !== 'string') return null;
+    const res = await query(
+      'SELECT id, name, email, role, password_hash, created_at, updated_at FROM users WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))',
+      [email]
+    );
+    if (!res.rows || res.rows.length === 0) return null;
+    const row = res.rows[0];
+    return {
+      ...this._mapUser(row),
+      password_hash: row.password_hash || null,
+    };
+  }
+
+  /**
    * Create and persist a new user in PostgreSQL
    * @param {Object} userData
    * @param {string} userData.name
    * @param {string} userData.email
-   * @param {string} userData.role
+   * @param {string} [userData.role='student']
+   * @param {string|null} [userData.passwordHash=null]
    * @param {string} [userData.id]
    * @returns {Promise<Object>}
    */
-  async create({ name, email, role, id }) {
+  async create({ name, email, role = 'student', passwordHash = null, id }) {
     const userId = id || crypto.randomUUID();
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
-    const cleanRole = role.trim();
+    const cleanRole = (role && typeof role === 'string' && role.trim()) ? role.trim() : 'student';
 
     const res = await query(
-      `INSERT INTO users (id, name, email, role, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, NOW(), NOW())
+      `INSERT INTO users (id, name, email, role, password_hash, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
        RETURNING id, name, email, role, created_at, updated_at`,
-      [userId, cleanName, cleanEmail, cleanRole]
+      [userId, cleanName, cleanEmail, cleanRole, passwordHash]
     );
     return this._mapUser(res.rows[0]);
   }
@@ -215,6 +235,7 @@ class UserModel {
   static findAll() { return userModel.findAll(); }
   static findById(id) { return userModel.findById(id); }
   static findByEmail(email) { return userModel.findByEmail(email); }
+  static findByEmailWithPassword(email) { return userModel.findByEmailWithPassword(email); }
   static create(data) { return userModel.create(data); }
   static update(id, data) { return userModel.update(id, data); }
   static delete(id) { return userModel.delete(id); }

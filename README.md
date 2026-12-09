@@ -30,6 +30,7 @@ An enterprise-ready, clean-room implementation of the **Alumni Tracking System**
 - [Database Design & Persistence Documentation (ddd.md)](#-database-design--persistence-documentation-dddmd)
 - [Brand & Design System](#brand--design-system)
 - [🛡️ Middleware Architecture & Reliability Guardians (Week 7 Milestone)](#️-middleware-architecture--reliability-guardians-week-7-milestone)
+- [🔐 Authentication & Authorization (RBAC)](#-authentication--authorization-rbac)
 - [Local Development & Testing](#-local-development--testing)
 - [Environment Configuration](#-environment-configuration)
 - [Containerization Details](#-containerization-details)
@@ -764,6 +765,54 @@ tail -f backend/logs/error.log
 
 ---
 
+## 🔐 Authentication & Authorization (RBAC)
+
+Milestone 1 introduces stateful-free **JWT + `httpOnly` Cookie Authentication** and **Role-Based Access Control (RBAC)** across both MVC views and REST APIs.
+
+### 1. JWT & `httpOnly` Cookie Flow
+
+1. **Password Hashing**: Passwords are salted and hashed with Node.js `crypto.scryptSync` (`<salt>:<hash>`) and verified in constant time via `crypto.timingSafeEqual` (`backend/src/utils/auth.js`).
+2. **Registration (`POST /api/auth/register` / `POST /register`)**: Public sign-up supports `student` (default) and `alumni` roles. Self-registration as `admin` is strictly rejected with `403 Forbidden`. On success, a signed HS256 JWT is issued and stored in an `httpOnly`, `SameSite=Lax` cookie (`alumni_token`) as well as returned in the JSON payload.
+3. **Login (`POST /api/auth/login` / `POST /login`)**: Validates email and password, sets the `alumni_token` `httpOnly` cookie, and returns `{ status: "success", user, token }`.
+4. **Session Inspection (`GET /api/auth/me`)**: Uses `optionalAuth` middleware to return `{ authenticated: true, user }` for signed-in callers or `{ authenticated: false, user: null }` for guests.
+5. **Logout (`POST /api/auth/logout`, `GET /logout`)**: Clears the `alumni_token` cookie and redirects browser callers to `/login?status=logged_out`.
+
+### 2. User Roles & Dynamic Navigation
+
+`backend/public/js/nav.js` queries `GET /api/auth/me` on every page load and dynamically renders `#primary-nav` links based on the caller's role:
+
+| Role | Navigation Links | Capabilities |
+| :--- | :--- | :--- |
+| **Guest** | `Home`, `Jobs`, `Login`, `Register` | Browse public landing pages, job board, and sign in / register |
+| **`student` / `alumni`** | `Home`, `Jobs`, `My Profile`, `Logout` | Access personal `/profile` (`/dashboard`), view own applications & posted jobs |
+| **`admin`** | `Home`, `Jobs`, `Directory`, `Applications`, `Bulletins`, `My Profile`, `Admin Panel`, `Logout` | Full portal access + RBAC user/role management and job moderation |
+
+### 3. Protected Routes & RBAC Middleware
+
+- **`authMiddleware` (`backend/src/middlewares/authMiddleware.js`)**: Extracts the JWT from either the `Authorization: Bearer <token>` header or the `alumni_token` cookie. Unauthenticated `/api/*` requests receive `401 Unauthorized`; unauthenticated browser requests are redirected to `/login?redirect=<path>`.
+- **`requireRole(...roles)` (`backend/src/middlewares/roleMiddleware.js`)**: Enforces role membership on `req.user.role`, returning `403 Forbidden` for unauthorized API or browser callers.
+
+| Route | Protection | Description |
+| :--- | :--- | :--- |
+| `GET /profile`, `GET /dashboard` | `authMiddleware` | Protected user profile displaying role badge, account details, own applications, and posted jobs (`profile.html`) |
+| `GET /api/auth/profile` | `authMiddleware` | JSON endpoint returning authenticated user profile, `applications`, and `postedJobs` |
+| `GET /admin` | `authMiddleware` + `requireRole('admin')` | Admin Control Panel (`admin.html`) for managing users, roles, and job postings |
+| `GET /api/admin/users` | `authMiddleware` + `requireRole('admin')` | List all registered users |
+| `PATCH /api/admin/users/:id/role` | `authMiddleware` + `requireRole('admin')` | Assign user role (`student`, `alumni`, `admin`) |
+| `DELETE /api/admin/users/:id` | `authMiddleware` + `requireRole('admin')` | Delete a user account (self-deletion prevented) |
+| `GET /api/admin/jobs`, `DELETE /api/admin/jobs/:id` | `authMiddleware` + `requireRole('admin')` | Moderate and remove job postings |
+
+### 4. Default Admin Credentials (Seeded)
+
+`backend/src/db/seed.js` idempotently seeds the primary administrator account:
+
+- **Name**: `Tonay Cula`
+- **Email**: `tonay@alumni.edu` (overridable via `ADMIN_SEED_EMAIL`)
+- **Password**: `Admin123!` (overridable via `ADMIN_SEED_PASSWORD`)
+- **Role**: `admin`
+
+---
+
 ## 🧪 Local Development & Testing
 
 Run automated tests directly on your machine:
@@ -816,6 +865,11 @@ npm test
 | `DB_USER` | `alumni_user` | PostgreSQL database user |
 | `DB_PASSWORD` | `alumni_secure_password` | PostgreSQL password |
 | `DB_NAME` | `alumni_db` | PostgreSQL target database name |
+| `JWT_SECRET` | `alumni_hub_dev_jwt_secret_change_in_prod` | HMAC-SHA256 signing secret for JWT tokens |
+| `JWT_EXPIRES_IN_SECONDS` | `86400` | JWT & cookie lifetime in seconds (24 hours) |
+| `AUTH_COOKIE_NAME` | `alumni_token` | Name of the `httpOnly` authentication cookie |
+| `ADMIN_SEED_EMAIL` | `tonay@alumni.edu` | Default seeded administrator email |
+| `ADMIN_SEED_PASSWORD` | `Admin123!` | Default seeded administrator password |
 
 ---
 

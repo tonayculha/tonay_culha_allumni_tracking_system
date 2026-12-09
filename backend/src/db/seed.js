@@ -2,7 +2,30 @@ const fs = require('fs');
 const path = require('path');
 const { pool, query } = require('../config/db');
 const logger = require('../utils/logger');
+const { hashPassword } = require('../utils/auth');
 const { jobPostingFactory } = require('./factories/jobPostingFactory');
+
+const DEFAULT_ADMIN_ID = '55555555-5555-4555-a555-555555555555';
+const DEFAULT_ADMIN_EMAIL = process.env.ADMIN_SEED_EMAIL || 'tonay@alumni.edu';
+const DEFAULT_ADMIN_NAME = process.env.ADMIN_SEED_NAME || 'Tonay Cula';
+const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD || 'Admin123!';
+
+/**
+ * Ensures the primary admin account (Tonay) exists with the 'admin' role and a valid password_hash.
+ */
+const seedDefaultAdmin = async () => {
+  const passwordHash = hashPassword(DEFAULT_ADMIN_PASSWORD);
+  await query(
+    `INSERT INTO users (id, name, email, role, password_hash, created_at, updated_at)
+     VALUES ($1, $2, $3, 'admin', $4, NOW(), NOW())
+     ON CONFLICT (email) DO UPDATE SET
+       role = 'admin',
+       password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash),
+       updated_at = NOW()`,
+    [DEFAULT_ADMIN_ID, DEFAULT_ADMIN_NAME, DEFAULT_ADMIN_EMAIL.toLowerCase(), passwordHash]
+  );
+  logger.info(`Default admin account ensured: ${DEFAULT_ADMIN_EMAIL}`);
+};
 
 /**
  * Seed Runner
@@ -25,6 +48,9 @@ const runSeeds = async () => {
     await query(sql);
     logger.info(`Seed applied successfully: ${file}`);
   }
+
+  // Ensure default admin account (Tonay) is seeded with 'admin' role
+  await seedDefaultAdmin();
 
   // Seed job postings linked to registered users via jobPostingFactory
   logger.info('Seeding job postings via jobPostingFactory...');
@@ -50,4 +76,5 @@ if (require.main === module) {
 
 module.exports = {
   runSeeds,
+  seedDefaultAdmin,
 };

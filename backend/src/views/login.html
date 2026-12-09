@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alumni Tracking System | Sign In</title>
+  <meta name="description" content="Sign in to Alumni Hub to access career opportunities, application tracking, and campus bulletins.">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header>
+    <div class="nav-container">
+      <a href="/home" class="brand" aria-label="Alumni Hub Home">
+        <span class="brand-crest" aria-hidden="true">AH</span>
+        <span>Alumni Hub</span>
+        <span class="brand-badge">Network</span>
+      </a>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+        <ul>
+          <li><a href="/home">Home</a></li>
+          <li><a href="/users">Directory</a></li>
+          <li><a href="/jobs">Opportunities</a></li>
+          <li><a href="/applications">Applications</a></li>
+          <li><a href="/announcements">Bulletins</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/login" class="active" aria-current="page">Sign In</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="main-content" tabindex="-1"></div>
+    <div class="auth-shell">
+      <section class="auth-card" aria-labelledby="login-heading">
+        <div class="auth-header">
+          <div class="hero-tag">Member Access</div>
+          <h1 id="login-heading">Sign In</h1>
+          <p>Access your Alumni Hub account with your institutional or registered email.</p>
+        </div>
+
+        <div id="auth-alert" class="auth-alert" role="alert" aria-live="polite"></div>
+
+        <form id="login-form" method="POST" action="/login" novalidate>
+          <input type="hidden" id="login-redirect" name="redirect" value="/home">
+
+          <div class="form-group">
+            <label for="email" class="form-label">Email Address <span class="form-required" aria-hidden="true">*</span></label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              class="form-control"
+              placeholder="ada.lovelace@alumni.edu"
+              autocomplete="email"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="password" class="form-label">Password <span class="form-required" aria-hidden="true">*</span></label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-control"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            >
+          </div>
+
+          <button type="submit" class="btn btn-primary auth-submit">Sign In</button>
+        </form>
+
+        <div class="auth-footer">
+          New to Alumni Hub? <a href="/register">Create an account</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/nav.js"></script>
+  <script>
+    (function initLoginView() {
+      const params = new URLSearchParams(window.location.search);
+      const alertBox = document.getElementById('auth-alert');
+      const redirectInput = document.getElementById('login-redirect');
+
+      const redirectTarget = params.get('redirect');
+      if (redirectTarget && redirectTarget.startsWith('/') && !redirectTarget.startsWith('//')) {
+        redirectInput.value = redirectTarget;
+      }
+
+      const errorMsg = params.get('error');
+      const statusMsg = params.get('status');
+
+      if (errorMsg) {
+        alertBox.textContent = errorMsg;
+        alertBox.className = 'auth-alert auth-alert-error visible';
+      } else if (statusMsg === 'logged_out') {
+        alertBox.textContent = 'You have been signed out successfully.';
+        alertBox.className = 'auth-alert auth-alert-success visible';
+      }
+    })();
+  </script>
+</body>
+</html>

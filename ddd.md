@@ -13,6 +13,7 @@
 2. [Infrastructure & Persistence Model](#2-infrastructure--persistence-model)
 3. [Entity Schema Specifications](#3-entity-schema-specifications)
    - [3.1 Entity: `users`](#31-entity-users)
+   - [3.1.1 Domain Users, Role Hierarchy & RBAC Boundaries](#311-domain-users-role-hierarchy--rbac-boundaries)
    - [3.2 Entity: `announcements`](#32-entity-announcements)
    - [3.3 Entity: `job_postings` (Week 6 — One-to-Many)](#33-entity-job_postings-week-6--one-to-many)
    - [3.4 Entity: `applications` (Week 6 — Many-to-Many Join Entity)](#34-entity-applications-week-6--many-to-many-join-entity)
@@ -124,9 +125,33 @@ The `users` entity models registered alumni, students, and administrators within
 | `id` | `UUID` | **NOT NULL** | `gen_random_uuid()` | `PRIMARY KEY` | Globally unique 128-bit RFC 4122 identifier. Mitigates enumeration attacks and decouples identity from storage order. |
 | `name` | `VARCHAR(100)` | **NOT NULL** | *None* | `CHECK (LENGTH(TRIM(name)) >= 2)` | Enforces human-readable names with a reasonable upper boundary (100 chars) and minimum 2 chars. |
 | `email` | `VARCHAR(255)` | **NOT NULL** | *None* | `UNIQUE`, RFC email regex | RFC 5321 compliant email address. Unique index prevents duplicate accounts. |
-| `role` | `VARCHAR(20)` | **NOT NULL** | `'student'` | `CHECK (role IN ('admin', 'alumni', 'student'))` | Role-Based Access Control (RBAC) discriminator. Constrained to enumerated valid roles. |
+| `password_hash` | `TEXT` | **NULL** (nullable for legacy/seed backfill, required on auth registration) | *None* | Stored as `<salt>:<scrypt_hash>` | Salted `crypto.scryptSync` password digest. Never returned in public API responses or DTOs. |
+| `role` | `VARCHAR(20)` | **NOT NULL** | `'student'` | `CHECK (role IN ('admin', 'alumni', 'student'))` | Role-Based Access Control (RBAC) discriminator. Persisted accounts are `'admin'`, `'alumni'`, or `'student'`; unauthenticated visitors hold the virtual `'guest'` role. |
 | `created_at` | `TIMESTAMPTZ` | **NOT NULL** | `CURRENT_TIMESTAMP` | *Immutable on update* | UTC timestamp recording record creation instant. |
 | `updated_at` | `TIMESTAMPTZ` | **NOT NULL** | `CURRENT_TIMESTAMP` | *Updated via trigger* | UTC timestamp capturing the latest record mutation. |
+
+#### 3.1.1 Domain Users, Role Hierarchy & RBAC Boundaries
+
+Alumni Hub enforces a strict 4-tier Role-Based Access Control (RBAC) hierarchy:
+
+```
+admin (Level 3 — Full Institutional Governance)
+  └── alumni (Level 2 — Graduate & Employer Contributor)
+        └── student (Level 1 — Candidate & Campus Member)
+              └── guest (Level 0 — Unauthenticated Visitor, virtual role)
+```
+
+| Role | Persistence | Domain Boundaries & Permissions | Restricted Actions |
+| :--- | :--- | :--- | :--- |
+| **`admin`** | Persisted in `users.role` | Full system governance across all domains: manage all `users` (create, edit, role assignment, delete), publish/edit/delete `announcements`, moderate or delete any `job_postings`, view and update any `applications` status, and access Admin Panel (`/admin`) & audit endpoints. | Cannot be self-assigned via public `/register` or `/api/auth/register`. |
+| **`alumni`** | Persisted in `users.role` | Authenticated graduate / industry mentor. Can browse directory, view announcements, author and manage their own `job_postings`, review applications submitted to their own postings, and submit applications to other postings. | Cannot manage other users' accounts, assign roles, delete announcements, or access `/admin` endpoints. |
+| **`student`** | Persisted in `users.role` (default on registration) | Authenticated current student / job seeker. Can browse directory, read announcements, browse `job_postings`, and submit/track their own `applications`. | Cannot publish/delete `job_postings` on behalf of employers, modify other users, or access `/admin` endpoints. |
+| **`guest`** | Virtual (unauthenticated) | Unauthenticated visitor (`req.user` absent). Can view public landing pages (`/home`, `/about`), public bulletins/jobs read views, and access `/login`, `/register`, `/api/auth/login`, `/api/auth/register`, and `/api/health`. | Denied access to protected routes (`401 Unauthorized` on `/api/*`, `302` redirect to `/login` on browser HTML routes). Cannot create, update, or delete any domain entity. |
+
+**Security & Boundary Rules**:
+1. **Least Privilege on Registration**: Public registration (`POST /api/auth/register` and `POST /register`) only permits `'student'` (default) or `'alumni'`. Requests attempting to self-register as `'admin'` are rejected with `400 Bad Request` / `403 Forbidden`.
+2. **Credential Isolation**: `password_hash` is stripped from all standard user serialization (`_mapUser`) and only queried internally during authentication verification.
+3. **Stateless Session Token**: Authenticated sessions issue an HMAC-SHA256 signed JWT containing `{ sub, email, name, role, iat, exp }`, delivered both in an `httpOnly`, `SameSite=Lax` cookie (`alumni_token`) for browser MVC routes and in the JSON payload (`token`) for API clients.
 
 ---
 
@@ -363,7 +388,8 @@ erDiagram
         uuid id PK "gen_random_uuid()"
         varchar_100 name "NOT NULL, min length 2"
         varchar_255 email UK "NOT NULL, UNIQUE (case-insensitive)"
-        varchar_20 role "CHECK: admin | alumni | student"
+        text password_hash "Salted scrypt hash (nullable for legacy seed)"
+        varchar_20 role "DEFAULT 'student', CHECK: admin | alumni | student"
         timestamptz created_at "NOT NULL, DEFAULT now()"
         timestamptz updated_at "NOT NULL, DEFAULT now()"
     }

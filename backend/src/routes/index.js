@@ -8,11 +8,15 @@ const userRoutes = require('./user.routes');
 const announcementRoutes = require('./announcement.routes');
 const jobRoutes = require('./job.routes');
 const applicationRoutes = require('./application.routes');
+const authRoutes = require('./auth.routes');
 
 const router = express.Router();
 
-// Mount Week 3 & 4 API routes under /api prefix (/api/health, /api/users, /api/announcements, /api/swagger, /api/docs, /api/jobs, /api/applications)
+// Mount Week 3 & 4 API routes under /api prefix (/api/health, /api/users, /api/announcements, /api/swagger, /api/docs, /api/jobs, /api/applications, /api/auth)
 router.use('/api', apiRoutes);
+
+// Mount Authentication MVC routes (/login, /register, /logout)
+router.use('/', authRoutes);
 
 // Mount Week 4 MVC User View routes under /users (Semantic HTML view, UserController)
 router.use('/users', userRoutes);

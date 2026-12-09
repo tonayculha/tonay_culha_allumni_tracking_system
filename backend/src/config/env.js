@@ -21,6 +21,11 @@ const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   host: process.env.HOST || '0.0.0.0',
   appName: process.env.APP_NAME || 'Alumni Tracking System',
+  auth: {
+    jwtSecret: process.env.JWT_SECRET || 'alumni_hub_dev_jwt_secret_change_in_prod',
+    jwtExpiresInSeconds: parseInt(process.env.JWT_EXPIRES_IN_SECONDS || '86400', 10),
+    cookieName: process.env.AUTH_COOKIE_NAME || 'alumni_token',
+  },
   db: {
     host: resolveDbHost(),
     port: parseInt(process.env.DB_PORT || '5432', 10),

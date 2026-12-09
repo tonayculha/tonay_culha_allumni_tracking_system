@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alumni Tracking System | Register</title>
+  <meta name="description" content="Create an Alumni Hub account as a student or alumni member.">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header>
+    <div class="nav-container">
+      <a href="/home" class="brand" aria-label="Alumni Hub Home">
+        <span class="brand-crest" aria-hidden="true">AH</span>
+        <span>Alumni Hub</span>
+        <span class="brand-badge">Network</span>
+      </a>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+        <ul>
+          <li><a href="/home">Home</a></li>
+          <li><a href="/users">Directory</a></li>
+          <li><a href="/jobs">Opportunities</a></li>
+          <li><a href="/applications">Applications</a></li>
+          <li><a href="/announcements">Bulletins</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/register" class="active" aria-current="page">Register</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="main-content" tabindex="-1"></div>
+    <div class="auth-shell">
+      <section class="auth-card" aria-labelledby="register-heading">
+        <div class="auth-header">
+          <div class="hero-tag">Join the Network</div>
+          <h1 id="register-heading">Create Account</h1>
+          <p>Register as a current student or alumni graduate to collaborate and apply.</p>
+        </div>
+
+        <div id="auth-alert" class="auth-alert" role="alert" aria-live="polite"></div>
+
+        <form id="register-form" method="POST" action="/register" novalidate>
+          <div class="form-group">
+            <label for="name" class="form-label">Full Name <span class="form-required" aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              class="form-control"
+              placeholder="Katherine Johnson"
+              autocomplete="name"
+              minlength="2"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="email" class="form-label">Email Address <span class="form-required" aria-hidden="true">*</span></label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              class="form-control"
+              placeholder="katherine.johnson@alumni.edu"
+              autocomplete="email"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="role" class="form-label">Network Role <span class="form-required" aria-hidden="true">*</span></label>
+            <select id="role" name="role" class="form-control" required>
+              <option value="student" selected>Student (Candidate &amp; Campus Member)</option>
+              <option value="alumni">Alumni (Graduate &amp; Employer Contributor)</option>
+            </select>
+            <p class="form-hint">Administrative accounts are provisioned exclusively by system administrators.</p>
+          </div>
+
+          <div class="form-group">
+            <label for="password" class="form-label">Password <span class="form-required" aria-hidden="true">*</span></label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-control"
+              placeholder="Minimum 6 characters"
+              autocomplete="new-password"
+              minlength="6"
+              required
+            >
+          </div>
+
+          <button type="submit" class="btn btn-primary auth-submit">Create Account</button>
+        </form>
+
+        <div class="auth-footer">
+          Already have an account? <a href="/login">Sign in here</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/nav.js"></script>
+  <script>
+    (function initRegisterView() {
+      const params = new URLSearchParams(window.location.search);
+      const alertBox = document.getElementById('auth-alert');
+      const errorMsg = params.get('error');
+
+      if (errorMsg) {
+        alertBox.textContent = errorMsg;
+        alertBox.className = 'auth-alert auth-alert-error visible';
+      }
+    })();
+  </script>
+</body>
+</html>

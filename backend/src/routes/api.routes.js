@@ -4,12 +4,20 @@ const apiUserRoutes = require('./apiUser.routes');
 const apiAnnouncementRoutes = require('./apiAnnouncement.routes');
 const apiJobRoutes = require('./apiJob.routes');
 const apiApplicationRoutes = require('./apiApplication.routes');
+const apiAuthRoutes = require('./apiAuth.routes');
+const apiAdminRoutes = require('./apiAdmin.routes');
 const swaggerRoutes = require('./swagger.routes');
 
 const router = express.Router();
 
 // Mount Health Check under /api/health
 router.use('/', healthRoutes);
+
+// Mount Authentication under /api/auth
+router.use('/auth', apiAuthRoutes);
+
+// Mount Admin RBAC endpoints under /api/admin
+router.use('/admin', apiAdminRoutes);
 
 // Mount In-Memory User CRUD under /api/users (Handled by ApiUserController)
 router.use('/users', apiUserRoutes);
