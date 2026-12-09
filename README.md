@@ -933,3 +933,42 @@ npm test
 - **Backend Dockerfile**: Multi-stage Alpine container (`node:20-alpine`), non-root `node` user, deterministic `npm ci --omit=dev`, internal healthcheck.
 - **PostgreSQL Database (`alumni_postgres`)**: Isolated container running on Alpine 16 (`postgres:16-alpine`), persistent named volume `postgres_data` mounted at `/var/lib/postgresql/data`, health check configured via `pg_isready`.
 - **Zero-Touch Startup**: `docker compose up --build` launches both services cleanly in dependency order (`condition: service_healthy`).
+
+---
+
+## ☁️ Cloud Deployment (Render.com)
+
+The repository includes a production-ready Infrastructure-as-Code Blueprint ([render.yaml](render.yaml)) at the repository root that provisions both the Node.js web service (`alumni-hub-web`) and a managed PostgreSQL database (`alumni-hub-db`) on Render.com.
+
+### 1. One-Click Blueprint Deployment
+
+1. Log in to [Render.com](https://render.com) and click **New +** → **Blueprint**.
+2. Connect your GitHub repository (`main` branch). Render automatically detects `render.yaml`.
+3. Provide the prompted secret values for `MAIL_USER` and `MAIL_PASS` (from your Mailtrap Sandbox inbox; leave blank if you want emails safely mocked). `JWT_SECRET` is auto-generated and `DATABASE_URL` is automatically wired from `alumni-hub-db`.
+4. Click **Apply** to provision the database, run `npm install`, execute `npm run start:prod` (idempotent migrations + seed + server start), and verify `/api/health`.
+
+### 2. Required Cloud Environment Variables
+
+| Variable | Source / Value | Purpose |
+| :--- | :--- | :--- |
+| `NODE_ENV` | `production` | Enables production mode and SSL for `DATABASE_URL` |
+| `HOST` | `0.0.0.0` | Binds Express to all interfaces for cloud routing |
+| `PORT` | Injected by Render (`3000` fallback) | HTTP listening port |
+| `DATABASE_URL` | Linked via `fromDatabase` | PostgreSQL connection string (`ssl: { rejectUnauthorized: false }` enabled automatically in production) |
+| `DB_SSL` | Optional (`true` / `false`) | Explicit SSL override when using external cloud databases |
+| `JWT_SECRET` | Auto-generated (`generateValue: true`) | Secret key for signing auth & password-reset JWTs |
+| `MAIL_HOST` | `sandbox.smtp.mailtrap.io` | Mailtrap SMTP host |
+| `MAIL_PORT` | `2525` | Mailtrap SMTP port |
+| `MAIL_USER` | Secret (`sync: false`) | Mailtrap SMTP username |
+| `MAIL_PASS` | Secret (`sync: false`) | Mailtrap SMTP password |
+
+> **External Cloud Database Alternatives**: Because `backend/src/config/db.js` supports `DATABASE_URL` with SSL out of the box, you can also point `DATABASE_URL` to **Neon**, **Supabase**, or **TiDB Cloud (PostgreSQL-compatible / Postgres)** instead of Render's managed Postgres by setting `DATABASE_URL` and `DB_SSL=true`.
+
+### 3. Local Docker vs. Cloud Production
+
+| Aspect | Local Docker (`docker compose up`) | Cloud Production (`render.yaml`) |
+| :--- | :--- | :--- |
+| **Database Config** | Individual `DB_HOST=alumni_postgres`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Single `DATABASE_URL` injected from `alumni-hub-db` |
+| **Database SSL** | Disabled (`false`) for local container network | Enabled (`{ rejectUnauthorized: false }`) when `DATABASE_URL` + `NODE_ENV=production` |
+| **Boot Command** | `node src/server.js` (auto-migrates & seeds on boot) | `npm run start:prod` (`npm run migrate && npm run seed && node src/server.js`) |
+| **Health Check** | `GET /health` via `Dockerfile` `HEALTHCHECK` | `GET /api/health` via `render.yaml` `healthCheckPath` |

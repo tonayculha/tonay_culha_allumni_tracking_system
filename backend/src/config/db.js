@@ -4,15 +4,25 @@ const logger = require('../utils/logger');
 
 /**
  * PostgreSQL Connection Pool
- * Configured with enterprise pooling limits, idle client timeout,
- * and lifecycle error handlers.
+ * Supports both cloud `DATABASE_URL` (with SSL) and local Docker individual
+ * `DB_HOST/PORT/USER/PASSWORD/NAME` environment variables.
  */
+const poolConfig = config.db.connectionString
+  ? {
+      connectionString: config.db.connectionString,
+      ...(config.db.ssl ? { ssl: config.db.ssl } : {}),
+    }
+  : {
+      host: config.db.host,
+      port: config.db.port,
+      user: config.db.user,
+      password: config.db.password,
+      database: config.db.database,
+      ...(config.db.ssl ? { ssl: config.db.ssl } : {}),
+    };
+
 const pool = new Pool({
-  host: config.db.host,
-  port: config.db.port,
-  user: config.db.user,
-  password: config.db.password,
-  database: config.db.database,
+  ...poolConfig,
   max: 20, // Maximum active clients in pool
   idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
   connectionTimeoutMillis: 5000, // Fail fast if connection cannot be established

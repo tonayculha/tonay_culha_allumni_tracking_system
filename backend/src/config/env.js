@@ -27,11 +27,19 @@ const config = {
     cookieName: process.env.AUTH_COOKIE_NAME || 'alumni_token',
   },
   db: {
+    connectionString: process.env.DATABASE_URL || null,
     host: resolveDbHost(),
     port: parseInt(process.env.DB_PORT || '5432', 10),
     user: process.env.DB_USER || 'alumni_user',
     password: process.env.DB_PASSWORD || 'alumni_secure_password',
     database: process.env.DB_NAME || 'alumni_db',
+    ssl:
+      process.env.DB_SSL === 'false'
+        ? false
+        : process.env.DB_SSL === 'true' ||
+            (Boolean(process.env.DATABASE_URL) && process.env.NODE_ENV === 'production')
+          ? { rejectUnauthorized: false }
+          : false,
   },
   mail: {
     host: process.env.MAIL_HOST || 'sandbox.smtp.mailtrap.io',
