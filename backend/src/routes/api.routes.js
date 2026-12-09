@@ -6,6 +6,7 @@ const apiJobRoutes = require('./apiJob.routes');
 const apiApplicationRoutes = require('./apiApplication.routes');
 const apiAuthRoutes = require('./apiAuth.routes');
 const apiAdminRoutes = require('./apiAdmin.routes');
+const apiInsightRoutes = require('./apiInsight.routes');
 const swaggerRoutes = require('./swagger.routes');
 
 const router = express.Router();
@@ -18,6 +19,9 @@ router.use('/auth', apiAuthRoutes);
 
 // Mount Admin RBAC endpoints under /api/admin
 router.use('/admin', apiAdminRoutes);
+
+// Mount External Insights under /api/insights
+router.use('/insights', apiInsightRoutes);
 
 // Mount In-Memory User CRUD under /api/users (Handled by ApiUserController)
 router.use('/users', apiUserRoutes);

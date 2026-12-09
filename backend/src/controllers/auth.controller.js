@@ -20,6 +20,10 @@ const getRegisterView = (req, res) => {
   res.sendFile(path.join(viewsPath, 'register.html'));
 };
 
+const getResetPasswordView = (req, res) => {
+  res.sendFile(path.join(viewsPath, 'reset-password.html'));
+};
+
 const getProfileView = (req, res) => {
   res.sendFile(path.join(viewsPath, 'profile.html'));
 };
@@ -89,6 +93,7 @@ const handleLogout = (req, res) => {
 module.exports = {
   getLoginView,
   getRegisterView,
+  getResetPasswordView,
   getProfileView,
   getAdminView,
   handleRegisterForm,

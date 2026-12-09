@@ -38,6 +38,11 @@ services:
       DB_USER: ${DB_USER:-alumni_user}
       DB_PASSWORD: ${DB_PASSWORD:-alumni_secure_password}
       DB_NAME: ${DB_NAME:-alumni_db}
+      MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
+      MAIL_PORT: ${MAIL_PORT:-2525}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASS: ${MAIL_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Alumni Hub <no-reply@alumnihub.edu>}
     depends_on:
       alumni_postgres:
         condition: service_healthy

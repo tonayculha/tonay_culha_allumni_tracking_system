@@ -2073,5 +2073,144 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.strictEqual(data.path, '/unmapped-client-path');
     });
   });
+
+  /* =========================================================================
+   * Milestone 2 (Tasks 5 & 6): Transactional Auth Emails & External Insight Service
+   * ========================================================================= */
+  describe('Milestone 2: Transactional Auth Emails & Second External Provider', () => {
+    const mailService = require('../src/services/mail.service');
+    const authService = require('../src/services/auth.service');
+    const externalInsightProvider = require('../src/providers/externalInsight.provider');
+    const insightService = require('../src/services/insight.service');
+    const { query } = require('../src/config/db');
+    const resetTestEmail = 'reset.flow.test@alumni.edu';
+
+    before(async () => {
+      await query('DELETE FROM users WHERE LOWER(email) = $1', [resetTestEmail]);
+    });
+
+    after(async () => {
+      await query('DELETE FROM users WHERE LOWER(email) = $1', [resetTestEmail]);
+    });
+
+    test('mail.service formats and mocks welcome and password reset emails', async () => {
+      const welcomeRes = await mailService.sendWelcomeEmail({
+        to: 'welcome.check@alumni.edu',
+        name: 'Grace Hopper',
+        role: 'alumni',
+      });
+      assert.strictEqual(welcomeRes.recipient, 'welcome.check@alumni.edu');
+      assert.strictEqual(welcomeRes.mocked, true);
+      assert.ok(welcomeRes.subject.includes('Welcome'));
+
+      const resetMailRes = await mailService.sendPasswordResetEmail({
+        to: 'reset.check@alumni.edu',
+        name: 'Grace Hopper',
+        resetUrl: 'http://localhost:3000/reset-password?token=sample-token',
+        expiresInMinutes: 15,
+      });
+      assert.strictEqual(resetMailRes.recipient, 'reset.check@alumni.edu');
+      assert.strictEqual(resetMailRes.mocked, true);
+      assert.ok(resetMailRes.subject.includes('Password Reset'));
+    });
+
+    test('POST /api/auth/forgot-password validates email and returns 200 without leaking user existence', async () => {
+      const invalidRes = await apiRequest('POST', '/api/auth/forgot-password', {
+        email: 'not-an-email',
+      });
+      assert.strictEqual(invalidRes.statusCode, 400);
+
+      const unknownRes = await apiRequest('POST', '/api/auth/forgot-password', {
+        email: 'nonexistent.user@alumni.edu',
+      });
+      assert.strictEqual(unknownRes.statusCode, 200);
+      assert.strictEqual(unknownRes.json().status, 'success');
+    });
+
+    test('Full password reset flow updates password_hash, enforces single-use token, and renders reset-password.html', async () => {
+      // 1. Register a fresh user (triggers async welcome email safely offline)
+      const regRes = await apiRequest('POST', '/api/auth/register', {
+        name: 'Reset Flow Tester',
+        email: resetTestEmail,
+        password: 'OldPassword123',
+        role: 'student',
+      });
+      assert.strictEqual(regRes.statusCode, 201);
+
+      // 2. Request password reset via API
+      const forgotRes = await apiRequest('POST', '/api/auth/forgot-password', {
+        email: resetTestEmail,
+      });
+      assert.strictEqual(forgotRes.statusCode, 200);
+      assert.strictEqual(forgotRes.json().status, 'success');
+
+      // 3. Reject invalid/tampered reset token
+      const badResetRes = await apiRequest('POST', '/api/auth/reset-password', {
+        token: 'invalid.jwt.token',
+        password: 'NewPassword456',
+      });
+      assert.strictEqual(badResetRes.statusCode, 400);
+
+      // 4. Generate valid reset token for the user and reset password
+      const userWithHash = await userModel.findByEmailWithPassword(resetTestEmail);
+      const resetToken = authService.createPasswordResetToken(userWithHash);
+
+      const resetRes = await apiRequest('POST', '/api/auth/reset-password', {
+        token: resetToken,
+        password: 'NewPassword456',
+      });
+      assert.strictEqual(resetRes.statusCode, 200);
+      assert.strictEqual(resetRes.json().status, 'success');
+
+      // 5. Verify old password fails and new password succeeds
+      const oldLoginRes = await apiRequest('POST', '/api/auth/login', {
+        email: resetTestEmail,
+        password: 'OldPassword123',
+      });
+      assert.strictEqual(oldLoginRes.statusCode, 401);
+
+      const newLoginRes = await apiRequest('POST', '/api/auth/login', {
+        email: resetTestEmail,
+        password: 'NewPassword456',
+      });
+      assert.strictEqual(newLoginRes.statusCode, 200);
+      assert.ok(newLoginRes.json().token);
+
+      // 6. Verify single-use: reusing the same reset token fails
+      const reuseRes = await apiRequest('POST', '/api/auth/reset-password', {
+        token: resetToken,
+        password: 'AnotherPassword789',
+      });
+      assert.strictEqual(reuseRes.statusCode, 400);
+
+      // 7. Verify /reset-password view and /login link
+      const resetViewRes = await request('/reset-password', { Accept: 'text/html' });
+      assert.strictEqual(resetViewRes.statusCode, 200);
+      assert.ok(resetViewRes.body.includes('forgot-password-form'));
+      assert.ok(resetViewRes.body.includes('reset-password-form'));
+
+      const loginViewRes = await request('/login', { Accept: 'text/html' });
+      assert.strictEqual(loginViewRes.statusCode, 200);
+      assert.ok(loginViewRes.body.includes('/reset-password'));
+    });
+
+    test('Second External Service (externalInsight.provider -> insight.service -> GET /api/insights/career-tip)', async () => {
+      const providerRes = await externalInsightProvider.fetchCareerTip();
+      assert.strictEqual(providerRes.live, false);
+      assert.ok(typeof providerRes.tip === 'string' && providerRes.tip.length > 0);
+
+      const serviceRes = await insightService.getCareerTip({ role: 'alumni' });
+      assert.strictEqual(serviceRes.category, 'Career & Resume Insight');
+      assert.ok(serviceRes.guidance.includes('mentoring'));
+
+      const apiRes = await apiRequest('GET', '/api/insights/career-tip?role=student');
+      assert.strictEqual(apiRes.statusCode, 200);
+      const body = apiRes.json();
+      assert.strictEqual(body.status, 'success');
+      assert.strictEqual(body.data.category, 'Career & Resume Insight');
+      assert.strictEqual(body.data.live, false);
+      assert.ok(typeof body.data.tip === 'string' && body.data.tip.length > 0);
+    });
+  });
 });
 

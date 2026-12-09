@@ -144,10 +144,50 @@ const profile = async (req, res, next) => {
   }
 };
 
+/**
+ * POST /api/auth/forgot-password
+ * Generates a time-limited reset token/link and dispatches a password reset email.
+ */
+const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body || {};
+    const host = req.get('host');
+    const baseUrl = host ? `${req.protocol}://${host}` : undefined;
+    const result = await authService.requestPasswordReset({ email, baseUrl });
+
+    return res.status(200).json({
+      status: 'success',
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/auth/reset-password
+ * Verifies a password reset token and updates the user's password_hash.
+ */
+const resetPassword = async (req, res, next) => {
+  try {
+    const { token, password } = req.body || {};
+    const result = await authService.resetPassword({ token, password });
+
+    return res.status(200).json({
+      status: 'success',
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
   logout,
   me,
   profile,
+  forgotPassword,
+  resetPassword,
 };

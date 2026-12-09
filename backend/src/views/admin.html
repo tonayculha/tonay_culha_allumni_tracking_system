@@ -73,6 +73,50 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="test-mail-heading" style="margin-bottom: 2rem;">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+            <span class="card-icon card-icon-gold" aria-hidden="true" style="margin-bottom: 0;">&#9993;</span>
+            <h2 id="test-mail-heading" style="margin: 0;">Send Test Email (Mailtrap SMTP)</h2>
+          </div>
+          <p style="margin: 0;">
+            Verify the <code>Controller &rarr; Service &rarr; Provider</code> mailing pipeline by sending a diagnostic email through Mailtrap.
+          </p>
+        </div>
+      </div>
+      <form id="admin-test-mail-form" novalidate>
+        <div style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
+          <div class="form-group" style="flex: 1 1 280px; margin-bottom: 0;">
+            <label for="test-mail-recipient" class="form-label">
+              Recipient Email <span class="form-required" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="email"
+              id="test-mail-recipient"
+              name="email"
+              class="form-control"
+              placeholder="alumni@example.edu"
+              required
+              autocomplete="email"
+            >
+          </div>
+          <button type="submit" id="btn-send-test-mail" class="btn btn-primary">
+            Send Test Email
+          </button>
+        </div>
+        <p class="form-hint" style="margin-top: 0.5rem; margin-bottom: 0;">
+          Uses <code>MAIL_HOST</code> / <code>MAIL_PORT</code> from environment configuration, or returns a safe mock response if credentials are unset.
+        </p>
+        <div
+          id="test-mail-feedback"
+          role="status"
+          aria-live="polite"
+          style="display: none; margin-top: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.9rem; border: 1px solid var(--border-default);"
+        ></div>
+      </form>
+    </section>
+
     <section class="toolbar-card" aria-label="Filter registered users">
       <div class="toolbar">
         <div class="toolbar-left">
@@ -429,6 +473,68 @@
       searchInput?.addEventListener('input', renderUsers);
       roleFilter?.addEventListener('change', renderUsers);
       refreshBtn?.addEventListener('click', loadData);
+
+      const testMailForm = document.getElementById('admin-test-mail-form');
+      const testMailInput = document.getElementById('test-mail-recipient');
+      const testMailBtn = document.getElementById('btn-send-test-mail');
+      const testMailFeedback = document.getElementById('test-mail-feedback');
+
+      const setTestMailFeedback = (message, isSuccess) => {
+        if (!testMailFeedback) return;
+        testMailFeedback.style.display = 'block';
+        testMailFeedback.style.background = isSuccess
+          ? 'rgba(16, 185, 129, 0.14)'
+          : 'rgba(239, 68, 68, 0.14)';
+        testMailFeedback.style.borderColor = isSuccess
+          ? 'rgba(16, 185, 129, 0.38)'
+          : 'rgba(239, 68, 68, 0.42)';
+        testMailFeedback.style.color = isSuccess
+          ? 'var(--color-success-text, #6EE7B7)'
+          : 'var(--color-danger-text, #FCA5A5)';
+        testMailFeedback.textContent = message;
+      };
+
+      testMailForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const email = (testMailInput?.value || '').trim();
+        if (!email) {
+          testMailInput?.setAttribute('aria-invalid', 'true');
+          setTestMailFeedback('Please enter a recipient email address.', false);
+          showToast('Please enter a recipient email address.', 'error');
+          return;
+        }
+
+        testMailInput?.removeAttribute('aria-invalid');
+        if (testMailBtn) {
+          testMailBtn.disabled = true;
+          testMailBtn.textContent = 'Sending...';
+        }
+
+        try {
+          const res = await fetch('/api/admin/test-mail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.message || 'Failed to send test email.');
+          }
+          const modeLabel = data.data?.mocked ? 'Mocked' : 'Live SMTP';
+          const msg = `${data.message} [${modeLabel} • ID: ${data.data?.messageId || 'n/a'}]`;
+          setTestMailFeedback(msg, true);
+          showToast(data.message, 'success');
+        } catch (err) {
+          setTestMailFeedback(err.message || 'Failed to send test email.', false);
+          showToast(err.message || 'Failed to send test email.', 'error');
+        } finally {
+          if (testMailBtn) {
+            testMailBtn.disabled = false;
+            testMailBtn.textContent = 'Send Test Email';
+          }
+        }
+      });
 
       loadData();
     })();

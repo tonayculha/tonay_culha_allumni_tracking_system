@@ -16,4 +16,6 @@ router.delete('/users/:id', apiAdminController.deleteUser);
 router.get('/jobs', apiAdminController.getJobs);
 router.delete('/jobs/:id', apiAdminController.deleteJob);
 
+router.post('/test-mail', apiAdminController.sendTestMail);
+
 module.exports = router;

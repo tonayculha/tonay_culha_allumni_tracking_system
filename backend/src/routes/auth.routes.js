@@ -9,6 +9,7 @@ router.get('/login', authController.getLoginView);
 router.post('/login', authController.handleLoginForm);
 router.get('/register', authController.getRegisterView);
 router.post('/register', authController.handleRegisterForm);
+router.get('/reset-password', authController.getResetPasswordView);
 router.get('/logout', authController.handleLogout);
 router.post('/logout', authController.handleLogout);
 

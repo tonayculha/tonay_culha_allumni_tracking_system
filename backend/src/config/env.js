@@ -33,6 +33,13 @@ const config = {
     password: process.env.DB_PASSWORD || 'alumni_secure_password',
     database: process.env.DB_NAME || 'alumni_db',
   },
+  mail: {
+    host: process.env.MAIL_HOST || 'sandbox.smtp.mailtrap.io',
+    port: parseInt(process.env.MAIL_PORT || '2525', 10),
+    user: process.env.MAIL_USER || '',
+    pass: process.env.MAIL_PASS || '',
+    from: process.env.MAIL_FROM || 'Alumni Hub <no-reply@alumnihub.edu>',
+  },
 };
 
 module.exports = config;

@@ -192,6 +192,24 @@ class UserModel {
   }
 
   /**
+   * Update user password_hash in PostgreSQL
+   * @param {string} id
+   * @param {string} passwordHash
+   * @returns {Promise<Object|null>}
+   */
+  async updatePassword(id, passwordHash) {
+    if (!id || typeof id !== 'string' || !UUID_REGEX.test(id)) return null;
+    const res = await query(
+      `UPDATE users SET password_hash = $2, updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, name, email, role, created_at, updated_at`,
+      [id, passwordHash]
+    );
+    if (!res.rows || res.rows.length === 0) return null;
+    return this._mapUser(res.rows[0]);
+  }
+
+  /**
    * Delete user by UUID from PostgreSQL
    * @param {string} id
    * @returns {Promise<boolean>}
@@ -238,6 +256,7 @@ class UserModel {
   static findByEmailWithPassword(email) { return userModel.findByEmailWithPassword(email); }
   static create(data) { return userModel.create(data); }
   static update(id, data) { return userModel.update(id, data); }
+  static updatePassword(id, passwordHash) { return userModel.updatePassword(id, passwordHash); }
   static delete(id) { return userModel.delete(id); }
   static count() { return userModel.count(); }
   static reset() { return userModel.reset(); }

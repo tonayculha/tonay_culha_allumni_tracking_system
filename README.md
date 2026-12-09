@@ -15,6 +15,7 @@ An enterprise-ready, clean-room implementation of the **Alumni Tracking System**
 - [Project Philosophy](#-project-philosophy)
 - [MVC Architecture Specification](#-mvc-architecture-specification)
 - [Architecture & Layering](#-architecture--layering)
+- [External Services & Layer Architecture](#-external-services--layer-architecture)
 - [Directory Structure](#-directory-structure)
 - [Quick Start: The One-Command Rule](#-quick-start-the-one-command-rule)
 - [Swagger & Interactive API Documentation](#-swagger--interactive-api-documentation)
@@ -180,6 +181,60 @@ The backend follows an enterprise modular 5-tier architecture:
 │ - CRUD: findAll, findById, create, update... │
 └──────────────────────────────────────────────┘
 ```
+
+---
+
+## 🔌 External Services & Layer Architecture
+
+To keep third-party integrations (transactional mailing, external APIs) testable, swappable, and strictly isolated from HTTP transport and domain logic, the backend enforces a unidirectional **`Controller -> Service -> Provider`** separation pattern:
+
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Controller Layer (backend/src/controllers/)                             │
+│ • Parses HTTP requests, validates input parameters, enforces RBAC       │
+│ • Delegates business operations to the Service layer                    │
+│ • Formats HTTP status codes & JSON / HTML responses                     │
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     │
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Service Layer (backend/src/services/)                                   │
+│ • Encapsulates domain rules, email template formatting (HTML & text),   │
+│   and payload orchestration (e.g., mail.service.js)                     │
+│ • Remains completely agnostic of SMTP transport or vendor SDK details   │
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     │
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│ External Provider Layer (backend/src/providers/)                        │
+│ • Solely responsible for external I/O, SDK clients, and SMTP transport  │
+│   (e.g., mailtrap.provider.js using Nodemailer)                         │
+│ • Reads credentials from config/env.js; provides a safe mock/fallback   │
+│   when credentials are absent or NODE_ENV === 'test'                    │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+### Architectural Responsibilities
+
+1. **Controllers (`backend/src/controllers/`)**: Never import `nodemailer`, SMTP configuration, or third-party SDKs directly. For example, `apiAdmin.controller.js` delegates `POST /api/admin/test-mail` to `mail.service.js`.
+2. **Services (`backend/src/services/mail.service.js`)**: Constructs domain-specific email payloads (subjects, Collegiate Obsidian HTML templates, plain-text fallbacks) and invokes the provider's `sendMail(...)` contract. Swapping Mailtrap for SendGrid or AWS SES only requires replacing the provider module.
+3. **Providers (`backend/src/providers/mailtrap.provider.js`)**: Owns the `nodemailer` SMTP transport (`sandbox.smtp.mailtrap.io:2525`) and raw dispatch. When `MAIL_USER` / `MAIL_PASS` are unconfigured or `NODE_ENV === 'test'`, it safely short-circuits with a structured mock response (`{ mocked: true, accepted: [to], messageId }`) so automated test suites never make real external network calls.
+
+### Transactional Auth Emails (Register & Password Reset)
+
+- **Registration Welcome Email**: When a user registers via `POST /api/auth/register` or `POST /register`, `auth.service.js` asynchronously invokes `mail.service.js -> sendWelcomeEmail(...)` to deliver a branded welcome email via Mailtrap. Dispatch errors are logged non-blockingly so registration always succeeds even if external SMTP is offline.
+- **Password Reset Flow**:
+  - `POST /api/auth/forgot-password`: Validates the email, generates a 15-minute single-use signed reset token bound to the user's current password hash, and dispatches a reset link (`/reset-password?token=...`) via `mail.service.js -> sendPasswordResetEmail(...)`. Returns a generic `200 OK` response to prevent email enumeration.
+  - `POST /api/auth/reset-password`: Verifies the token signature, expiration, and single-use fingerprint, hashes the new password with salted `scrypt`, and updates `password_hash` in PostgreSQL.
+  - `GET /reset-password`: Renders `reset-password.html` (linked from `login.html`) supporting both requesting a reset link and completing a password reset.
+
+### Second External Service Integration (`Controller -> Service -> Provider`)
+
+- **Career & Resume Insight Service (`GET /api/insights/career-tip`)**:
+  - **Controller (`backend/src/controllers/apiInsight.controller.js`)**: Handles `GET /api/insights/career-tip` and delegates to `insight.service.js`.
+  - **Service (`backend/src/services/insight.service.js`)**: Enriches the external insight with role-aware career guidance and metadata.
+  - **Provider (`backend/src/providers/externalInsight.provider.js`)**: Fetches live insights from the zero-cost public Advice Slip REST API (`https://api.adviceslip.com/advice`) with a strict timeout and automatic curated fallback when offline or running in `NODE_ENV === 'test'`.
+  - **UI Integration (`backend/src/views/profile.html`)**: Dynamically fetches and displays the daily Career & Resume Tip card with a one-click refresh button.
 
 ---
 

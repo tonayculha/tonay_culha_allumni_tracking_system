@@ -1,5 +1,6 @@
 const { userModel } = require('../models/user.model');
 const { jobPostingModel } = require('../models/jobPosting.model');
+const mailService = require('../services/mail.service');
 
 const ALLOWED_ROLES = ['student', 'alumni', 'admin'];
 
@@ -133,10 +134,44 @@ const deleteJob = async (req, res, next) => {
   }
 };
 
+/**
+ * POST /api/admin/test-mail
+ * Dispatches a live or mocked Mailtrap test email via mail.service.js.
+ */
+const sendTestMail = async (req, res, next) => {
+  try {
+    const recipient = req.body?.email || req.body?.to;
+    const requestedBy = req.user?.email || req.user?.name || 'Administrator';
+
+    const result = await mailService.sendTestEmail({
+      to: recipient,
+      requestedBy,
+    });
+
+    return res.status(200).json({
+      status: 'success',
+      message: result.mocked
+        ? `Test email mocked for ${result.recipient} (Mailtrap credentials not configured or test mode).`
+        : `Test email dispatched to ${result.recipient} via Mailtrap.`,
+      data: result,
+    });
+  } catch (error) {
+    if (error.status === 400) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'ValidationError',
+        message: error.message,
+      });
+    }
+    next(error);
+  }
+};
+
 module.exports = {
   getUsers,
   updateUserRole,
   deleteUser,
   getJobs,
   deleteJob,
+  sendTestMail,
 };

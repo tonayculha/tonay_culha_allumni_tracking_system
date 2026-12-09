@@ -94,6 +94,22 @@
       </div>
     </section>
 
+    <section class="toolbar-card" aria-labelledby="career-tip-heading" style="margin-bottom: 2rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem;">
+        <div>
+          <div class="hero-tag" style="margin-bottom: 0.35rem;">Daily Insight &bull; External Provider</div>
+          <h2 id="career-tip-heading" style="margin: 0;">Career &amp; Resume Tip</h2>
+        </div>
+        <button type="button" id="btn-refresh-tip" class="btn btn-secondary btn-sm">Refresh Tip</button>
+      </div>
+      <p id="career-tip-text" style="margin: 0 0 0.5rem 0; font-size: 1rem; line-height: 1.6; color: var(--text-primary);">
+        Loading career insight...
+      </p>
+      <div id="career-tip-meta" style="font-size: 0.8rem; color: var(--text-muted);">
+        Source: <code id="career-tip-source">—</code>
+      </div>
+    </section>
+
     <section aria-labelledby="my-applications-heading" style="margin-bottom: 2.5rem;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
         <h2 id="my-applications-heading" style="margin: 0;">My Job Applications</h2>
@@ -271,7 +287,33 @@
         }
       };
 
+      const loadCareerTip = async () => {
+        const tipTextEl = document.getElementById('career-tip-text');
+        const tipSourceEl = document.getElementById('career-tip-source');
+        try {
+          const res = await fetch('/api/insights/career-tip', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+          });
+          if (!res.ok) throw new Error('Unable to fetch insight');
+          const payload = await res.json();
+          const insight = payload.data || {};
+          tipTextEl.textContent = insight.tip || 'Keep your resume concise and metrics-driven.';
+          tipSourceEl.textContent = `${insight.source || 'fallback'} (${insight.live ? 'live' : 'offline-safe'})`;
+        } catch {
+          tipTextEl.textContent = 'Quantify your impact on your resume with concrete metrics.';
+          tipSourceEl.textContent = 'offline-fallback';
+        }
+      };
+
+      const refreshTipBtn = document.getElementById('btn-refresh-tip');
+      if (refreshTipBtn) {
+        refreshTipBtn.addEventListener('click', loadCareerTip);
+      }
+
       loadProfile();
+      loadCareerTip();
     })();
   </script>
 </body>
