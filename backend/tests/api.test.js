@@ -186,6 +186,16 @@ describe('Alumni Tracking System API Test Suite', () => {
   });
 
   describe('Static & Info Views', () => {
+    test('GET / with Accept: text/html returns redesigned HTML homepage', async () => {
+      const res = await request('/', { Accept: 'text/html,application/xhtml+xml' });
+      assert.strictEqual(res.statusCode, 200);
+      assert.match(res.headers['content-type'], /html/);
+      assert.match(res.body, /<title>Alumni Tracking System \| Home<\/title>/);
+      assert.match(res.body, /<header>/);
+      assert.match(res.body, /<main>/);
+      assert.match(res.body, /<footer>/);
+    });
+
     test('GET /home returns semantic HTML view', async () => {
       const res = await request('/home');
       assert.strictEqual(res.statusCode, 200);

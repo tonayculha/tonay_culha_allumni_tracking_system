@@ -45,9 +45,17 @@ if (config.env !== 'test') {
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static assets (CSS, images, icons)
-app.use(express.static(path.resolve(__dirname, '../public')));
-app.use('/css', express.static(path.resolve(__dirname, '../public/css')));
+// Resolve frontend static and view directories relative to this module
+// (works identically whether started from project root or backend/)
+const publicDir = path.resolve(__dirname, '../public');
+const viewsDir = path.resolve(__dirname, 'views');
+
+app.set('views', viewsDir);
+
+// Serve static assets (CSS, JS, images, icons)
+app.use(express.static(publicDir));
+app.use('/css', express.static(path.join(publicDir, 'css')));
+app.use('/js', express.static(path.join(publicDir, 'js')));
 
 // Mount application routes
 app.use(routes);

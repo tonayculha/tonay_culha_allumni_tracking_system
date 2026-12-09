@@ -3,6 +3,8 @@ const healthRoutes = require('./health.routes');
 const greetingRoutes = require('./greeting.routes');
 const mathRoutes = require('./math.routes');
 const infoRoutes = require('./info.routes');
+const infoController = require('../controllers/info.controller');
+const healthController = require('../controllers/health.controller');
 const apiRoutes = require('./api.routes');
 const userRoutes = require('./user.routes');
 const announcementRoutes = require('./announcement.routes');
@@ -33,6 +35,15 @@ router.use('/applications', applicationRoutes);
 // Root redirects for documentation convenience
 router.get('/docs', (req, res) => res.redirect('/api/docs'));
 router.get('/swagger', (req, res) => res.redirect('/api/swagger'));
+
+// Root route: serve HTML homepage for browser requests, JSON health check for API/legacy clients
+router.get('/', (req, res, next) => {
+  const accept = req.headers.accept || '';
+  if (accept.includes('text/html')) {
+    return infoController.getHomeView(req, res, next);
+  }
+  return healthController.getHealth(req, res, next);
+});
 
 // Mount domain routes for Week 1 & 2 backwards compatibility
 router.use('/', healthRoutes);
