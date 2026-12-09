@@ -1,10 +1,15 @@
 # Alumni Tracking System
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-alumni--hub--web.onrender.com-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://alumni-hub-web.onrender.com)
 [![Node.js](https://img.shields.io/badge/Node.js-v20%2B%20LTS-green.svg)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-v4.19-lightgrey.svg)](https://expressjs.com/)
 [![Swagger](https://img.shields.io/badge/Swagger-OpenAPI%203.0-85EA2D.svg)](https://swagger.io/)
 [![Docker Compose](https://img.shields.io/badge/Docker%20Compose-v2%2B-blue.svg)](https://docs.docker.com/compose/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16--alpine-336791.svg)](https://www.postgresql.org/)
+
+> **🚀 Live Production Deployment:** [https://alumni-hub-web.onrender.com](https://alumni-hub-web.onrender.com) &nbsp;|&nbsp; **API Health Check:** [https://alumni-hub-web.onrender.com/api/health](https://alumni-hub-web.onrender.com/api/health)
+>
+> *Note: Hosted on Render's free tier — the instance may take ~50 seconds to wake up on an initial cold start.*
 
 An enterprise-ready, clean-room implementation of the **Alumni Tracking System** coursework project. Built from first principles with a modular layered architecture, OpenAPI 3.0 Swagger interactive documentation, thread-safe in-memory user CRUD operations, parametric routing, strict validation, and containerized zero-touch deployment.
 
@@ -937,6 +942,10 @@ npm test
 ---
 
 ## ☁️ Cloud Deployment (Render.com)
+
+- **Live Production URL:** [https://alumni-hub-web.onrender.com](https://alumni-hub-web.onrender.com)
+- **API Health Check:** [https://alumni-hub-web.onrender.com/api/health](https://alumni-hub-web.onrender.com/api/health)
+- **API Docs (Swagger UI):** [https://alumni-hub-web.onrender.com/api/docs](https://alumni-hub-web.onrender.com/api/docs)
 
 The repository includes a production-ready Infrastructure-as-Code Blueprint ([render.yaml](render.yaml)) at the repository root that provisions both the Node.js web service (`alumni-hub-web`) and a managed PostgreSQL database (`alumni-hub-db`) on Render.com.
 
