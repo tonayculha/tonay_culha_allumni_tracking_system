@@ -8,6 +8,7 @@ const app = require('../src/app');
 const mailtrapProvider = require('../src/providers/mailtrap.provider');
 const mailService = require('../src/services/mail.service');
 const { pool, query } = require('../src/config/db');
+const { runMigrations } = require('../src/db/migrate');
 const { seedDefaultAdmin } = require('../src/db/seed');
 
 const TEST_STUDENT_EMAIL = 'mail.rbac.student@alumni.edu';
@@ -60,6 +61,7 @@ describe('Milestone 2: Mailtrap Service -> Provider & Admin Test Mail', () => {
   let studentToken;
 
   before(async () => {
+    await runMigrations();
     await query('DELETE FROM users WHERE LOWER(email) = $1', [TEST_STUDENT_EMAIL]);
     await seedDefaultAdmin();
 

@@ -9,6 +9,7 @@ const app = require('../src/app');
 const { userModel } = require('../src/models/user.model');
 const { jobPostingModel } = require('../src/models/jobPosting.model');
 const { pool, query } = require('../src/config/db');
+const { runMigrations } = require('../src/db/migrate');
 const { runSeeds, seedDefaultAdmin } = require('../src/db/seed');
 const authMiddleware = require('../src/middlewares/authMiddleware');
 const { requireRole } = require('../src/middlewares/roleMiddleware');
@@ -70,8 +71,7 @@ const request = (method, path, body = null, headers = {}) =>
 
 describe('Milestone 1: Authentication & RBAC', () => {
   before(async () => {
-    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT');
-    await query('ALTER TABLE users ALTER COLUMN role SET DEFAULT \'student\'');
+    await runMigrations();
     await query('DELETE FROM users WHERE LOWER(email) = ANY($1)', [TEST_EMAILS]);
     await runSeeds();
     await new Promise((resolve) => {
