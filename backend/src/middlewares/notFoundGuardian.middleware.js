@@ -57,18 +57,25 @@ function get404Html(safeHtmlReason) {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Page Not Found (404) | Alumni System</title>
   <meta http-equiv="refresh" content="5; url=/jobs">
+  <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <main style="text-align: center; padding-top: 5rem; max-width: 600px; margin: 0 auto;">
-    <h1 style="font-size: 4rem; color: #ef4444;">404</h1>
-    <h2>Page Not Found (404) &bull; Route Not Found</h2>
-    <p style="color: #64748b; margin: 1rem 0 2rem;">${safeHtmlReason}</p>
-    <div style="display: flex; gap: 1rem; justify-content: center;">
-      <a href="/home" class="btn btn-primary" style="text-decoration: none; padding: 0.6rem 1.25rem; background: #2563eb; color: #fff;">Go Back to Home</a>
-      <a href="/jobs" class="btn btn-secondary" style="text-decoration: none; padding: 0.6rem 1.25rem; background: #f1f5f9; color: #334155;">Browse Jobs</a>
+  <main>
+    <div class="error-shell">
+      <section class="error-card">
+        <span class="badge badge-priority-urgent">Navigation Error</span>
+        <h1 class="error-code">404</h1>
+        <h2 class="error-title">Page Not Found (404) &bull; Route Not Found</h2>
+        <div class="error-reason">${safeHtmlReason}</div>
+        <div class="btn-group" style="justify-content: center;">
+          <a href="/home" class="btn btn-primary">Go Back to Home</a>
+          <a href="/jobs" class="btn btn-secondary">Browse Jobs</a>
+        </div>
+      </section>
     </div>
   </main>
 </body>

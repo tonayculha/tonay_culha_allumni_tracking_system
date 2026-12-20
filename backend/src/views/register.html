@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Alumni Tracking System | Register</title>
   <meta name="description" content="Create an Alumni Hub account as a student or alumni member.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
@@ -14,9 +17,8 @@
   <header>
     <div class="nav-container">
       <a href="/home" class="brand" aria-label="Alumni Hub Home">
-        <span class="brand-crest" aria-hidden="true">AH</span>
-        <span>Alumni Hub</span>
-        <span class="brand-badge">Network</span>
+        <span class="brand-wordmark">Alumni Hub</span>
+        <span class="brand-badge">IU Network</span>
       </a>
       <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
         <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -112,17 +114,68 @@
     </div>
   </main>
 
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-brand-name">Alumni Hub</span>
+        <span class="footer-tagline">Istanbul University &middot; MIS Alumni Tracking System</span>
+      </div>
+      <div class="footer-links">
+        <a href="/home">Home</a>
+        <a href="/jobs">Jobs</a>
+        <a href="/announcements">Announcements</a>
+        <a href="/about">About</a>
+      </div>
+      <div class="footer-copy">
+        <span>&copy; 2026 Alumni Hub &middot; Alumni Tracking System</span>
+        <span>HearthCode Ember Light</span>
+      </div>
+    </div>
+  </footer>
+
   <script src="/js/nav.js"></script>
   <script>
     (function initRegisterView() {
       const params = new URLSearchParams(window.location.search);
       const alertBox = document.getElementById('auth-alert');
+      const form = document.getElementById('register-form');
+      const nameInput = document.getElementById('name');
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
       const errorMsg = params.get('error');
 
       if (errorMsg) {
         alertBox.textContent = errorMsg;
         alertBox.className = 'auth-alert auth-alert-error visible';
       }
+
+      form?.addEventListener('submit', (event) => {
+        [nameInput, emailInput, passwordInput].forEach((el) => el?.removeAttribute('aria-invalid'));
+        if ((nameInput?.value || '').trim().length < 2) {
+          event.preventDefault();
+          nameInput?.setAttribute('aria-invalid', 'true');
+          alertBox.textContent = 'Enter your full name (at least 2 characters).';
+          alertBox.className = 'auth-alert auth-alert-error visible';
+          nameInput?.focus();
+          return;
+        }
+        const emailVal = (emailInput?.value || '').trim();
+        if (!emailVal || !emailVal.includes('@')) {
+          event.preventDefault();
+          emailInput?.setAttribute('aria-invalid', 'true');
+          alertBox.textContent = 'Enter a valid institutional or personal email address.';
+          alertBox.className = 'auth-alert auth-alert-error visible';
+          emailInput?.focus();
+          return;
+        }
+        if ((passwordInput?.value || '').length < 8) {
+          event.preventDefault();
+          passwordInput?.setAttribute('aria-invalid', 'true');
+          alertBox.textContent = 'Password must be at least 8 characters long.';
+          alertBox.className = 'auth-alert auth-alert-error visible';
+          passwordInput?.focus();
+        }
+      });
     })();
   </script>
 </body>

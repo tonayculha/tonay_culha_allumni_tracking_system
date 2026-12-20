@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Alumni Tracking System | Announcements</title>
   <meta name="description" content="Official campus news, career fairs, academic panels, and alumni reunion bulletins on Alumni Hub.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/style.css">
   <!-- INITIAL_ANNOUNCEMENTS_DATA -->
@@ -15,9 +18,8 @@
   <header>
     <div class="nav-container">
       <a href="/home" class="brand" aria-label="Alumni Hub Home">
-        <span class="brand-crest" aria-hidden="true">AH</span>
-        <span>Alumni Hub</span>
-        <span class="brand-badge">Network</span>
+        <span class="brand-wordmark">Alumni Hub</span>
+        <span class="brand-badge">IU Network</span>
       </a>
       <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
         <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -133,7 +135,7 @@
     <div class="footer-inner">
       <div class="footer-brand">
         <span class="footer-brand-name">Alumni Hub</span>
-        <span class="footer-tagline">Where Academic Legacy Meets Career Momentum.</span>
+        <span class="footer-tagline">Istanbul University &middot; MIS Alumni Tracking System</span>
       </div>
       <div class="footer-links">
         <a href="/home">Home</a>
@@ -351,7 +353,7 @@
       const badge = document.createElement('span');
       badge.className = 'toast-badge';
       badge.setAttribute('aria-hidden', 'true');
-      badge.textContent = type === 'success' ? '✓' : '!';
+      badge.textContent = type === 'success' ? 'OK' : 'ERR';
       const msg = document.createElement('span');
       msg.textContent = message;
       toast.appendChild(badge);

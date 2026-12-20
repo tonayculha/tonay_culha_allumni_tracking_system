@@ -19,8 +19,9 @@
    - [4.3 Recruiter Persona — The Talent Partner](#43-recruiter-persona--the-talent-partner)
    - [4.4 Secondary Persona — Campus Administrator & Faculty](#44-secondary-persona--campus-administrator--faculty)
 5. [Messaging Guidelines & Copywriting Standards](#5-messaging-guidelines--copywriting-standards)
-6. [Terminology Glossary & Naming Governance](#6-terminology-glossary--naming-governance)
-7. [Navigation](#7-navigation)
+6. [Week 09 Visual Brand Kit — HearthCode Ember Light](#6-week-09-visual-brand-kit--hearthcode-ember-light)
+7. [Terminology Glossary & Naming Governance](#7-terminology-glossary--naming-governance)
+8. [Navigation](#8-navigation)
 
 ---
 
@@ -230,7 +231,66 @@ Use standardized human-readable labels mapped 1:1 to backend enums:
 
 ---
 
-## 6. Terminology Glossary & Naming Governance
+## 6. Week 09 Visual Brand Kit — HearthCode Ember Light
+
+Alumni Hub's visual color palette is extracted directly from the locally installed **HearthCode** theme extension (`~/.antigravity-ide/extensions/hearth-code.hearth-theme-3.7.7-universal/themes/ember-light.json` and `ember-dark.json`). Warm editorial parchment surfaces, deep espresso ink, **Hearth Ember** terracotta primary actions, **Hearth Slate** secondary accents, and a dedicated warm-charcoal editorial band (`--surface-charcoal`) pair institutional heritage with low-glare reading comfort.
+
+### 6.1 Semantic Palette Mapping (`backend/public/css/tokens.css`)
+
+| Semantic Role | CSS Token | Final HEX | HearthCode Theme Source Key | Adjustment Note |
+| :--- | :--- | :---: | :--- | :--- |
+| **Paper (Main Canvas)** | `--paper` / `--bg-canvas` | `#ECDFCD` | `ember-light`: `editor.background` (`#ecdfcd`) | Exact match — warm parchment page canvas |
+| **Surface (Elevated Card)** | `--surface` / `--bg-surface` | `#F7EFE6` | `ember-light`: `statusBar.foreground` (`#f7efe6`) | Exact match — crisp warm cream cards & tables |
+| **Surface Muted (Panel/Well)** | `--surface-muted` / `--bg-surface-subtle` | `#E1D6C7` | `ember-light`: `sideBar.background` (`#e1d6c7`) | Exact match — table headers, recessed wells, showcase topbar |
+| **Surface Elevated (Overlay)** | `--surface-elevated` / `--bg-surface-elevated` | `#FAF5EF` | `ember-light`: `button.foreground` (`#faf5ef`) | Exact match — floating modals, inputs & toasts |
+| **Border (1px Hairline)** | `--border` / `--border-default` | `#D0C4B3` | `ember-light`: `sideBar.border` (`#d0c4b3`) | Exact match — crisp `1px` warm structural hairline |
+| **Ink (Primary Text)** | `--ink` / `--text-primary` | `#30261B` | `ember-light`: `editor.foreground` (`#30261b`) | Exact match — deep warm charcoal/espresso primary ink |
+| **Ink Muted (Secondary Text)** | `--ink-muted` / `--text-muted` | `#5A5045` | `ember-light`: `sideBar.foreground` (`#5a5045`) | Exact match — secondary labels & helper metadata |
+| **Action (Ember Terracotta CTA)** | `--action` / `--color-primary` | `#8F4217` | `ember-light`: `statusBar.background` (`#a85120`) | Minimally darkened along exact `22°` ember hue (`#A85120` is `4.14:1` on paper) so links & CTAs exceed WCAG AA (`5.41:1` on paper, `6.55:1` w/ `--action-text`); raw `#A85120` retained as `--action-bright` |
+| **Action Hover** | `--action-hover` / `--color-primary-hover` | `#7A3712` | `ember-light`: `statusBar.debuggingBackground` (`#7f4313`) | Deep ember hover state (`8.13:1` w/ `--action-text`) |
+| **Action Text (On Solid)** | `--action-text` / `--text-on-solid` | `#FAF5EF` | `ember-light`: `button.foreground` (`#faf5ef`) | Exact match — warm alabaster button foreground |
+| **Accent (Hearth Slate)** | `--accent` / `--color-secondary` | `#365C6D` | `ember-light`: `button.background` (`#4c7688`) | Minimally darkened along exact `199°` slate hue (`#4C7688` is `3.76:1` on paper) for WCAG AA (`5.50:1` on paper, `6.66:1` w/ `--action-text`) |
+| **Danger (Destructive / Error)** | `--danger` / `--color-danger-solid` | `#9E3522` | `ember-light`: `editorError.foreground` (`#b04935`) | Minimally darkened along `10°` rust hue (`5.36:1` on paper, `6.49:1` w/ `--action-text`) |
+| **Success (Positive State)** | `--success` / `--color-success-solid` | `#275C25` | `ember-light`: `terminal.ansiGreen` (`#2e6a2c`) | Minimally darkened along `118°` moss hue (`6.05:1` on paper, `7.33:1` w/ `--action-text`) |
+| **Warning (Caution State)** | `--warning` / `--color-warning-solid` | `#7D4B16` | `ember-light`: `editorWarning.foreground` (`#ba7239`) | Minimally darkened warm ochre (`5.54:1` on paper, `6.70:1` w/ `--action-text`) |
+| **Editorial Charcoal Surface** | `--surface-charcoal` | `#1F1A17` | `ember-dark`: `editor.background` (`#1f1a17`) | Exact match — warm charcoal manifesto & floating pill navbar |
+| **Ink on Charcoal** | `--ink-on-charcoal` | `#F5EAD8` | `ember-dark`: `statusBar.foreground` (`#f5ead8`) | Exact match — warm cream manifesto prose (`14.48:1` on `--surface-charcoal`) |
+| **Muted Ink on Charcoal** | `--ink-on-charcoal-muted` | `#A3947C` | `ember-dark`: `editorLineNumber.activeForeground` (`#a3947c`) | Exact match — inactive pill nav links & dark eyebrows (`5.81:1` on `--surface-charcoal`) |
+| **Ember Italic on Charcoal** | `--ember-on-charcoal` | `#DC8D46` | `ember-dark`: `button.background` (`#dc8d46`) | Exact match — italic `Instrument Serif` manifesto accents (`6.52:1` on `--surface-charcoal`) |
+
+### 6.2 Verified WCAG 2.1 AA / AAA Contrast Ratios
+
+All mandatory Week 09 foreground/background pairings were programmatically verified via WCAG 2.1 relative luminance calculation (SC 1.4.3 `>= 4.5:1` for normal text, SC 1.4.11 `>= 3.0:1` for interactive controls):
+
+| Pairing | Foreground | Background | Computed Ratio | WCAG Level |
+| :--- | :---: | :---: | :---: | :--- |
+| **`ink` on `paper`** | `#30261B` | `#ECDFCD` | **11.28:1** | **AAA** (Normal & Large) |
+| **`ink` on `surface`** | `#30261B` | `#F7EFE6` | **13.00:1** | **AAA** (Normal & Large) |
+| **`ink-muted` on `paper`** | `#5A5045` | `#ECDFCD` | **6.00:1** | **AA** (Normal), AAA (Large) |
+| **`ink-muted` on `surface`** | `#5A5045` | `#F7EFE6` | **6.91:1** | **AA** (Normal), AAA (Large) |
+| **`action` on `paper` (Ember CTA / Links)** | `#8F4217` | `#ECDFCD` | **5.41:1** | **AA** (Normal), AAA (Large) |
+| **`action-text` on `action` (Primary Ember Fill)** | `#FAF5EF` | `#8F4217` | **6.55:1** | **AA** (Normal), AAA (Large) |
+| **`action-text` on `action-hover`** | `#FAF5EF` | `#7A3712` | **8.13:1** | **AAA** (Normal & Large) |
+| **`accent` on `paper` (Slate Accent)** | `#365C6D` | `#ECDFCD` | **5.50:1** | **AA** (Normal), AAA (Large) |
+| **`action-text` on `accent`** | `#FAF5EF` | `#365C6D` | **6.66:1** | **AA** (Normal), AAA (Large) |
+| **`ink-on-charcoal` on `surface-charcoal`** | `#F5EAD8` | `#1F1A17` | **14.48:1** | **AAA** (Normal & Large) |
+| **`ink-on-charcoal-muted` on `surface-charcoal`** | `#A3947C` | `#1F1A17` | **5.81:1** | **AA** (Normal), AAA (Large) |
+| **`ember-on-charcoal` on `surface-charcoal`** | `#DC8D46` | `#1F1A17` | **6.52:1** | **AA** (Normal), AAA (Large) |
+| **`action-text` on `action-bright` (Nav Pill CTA)** | `#FAF5EF` | `#A85120` | **5.02:1** | **AA** (Normal), AAA (Large) |
+| **`danger` on `paper`** | `#9E3522` | `#ECDFCD` | **5.36:1** | **AA** (Normal), AAA (Large) |
+| **`success` on `paper`** | `#275C25` | `#ECDFCD` | **6.05:1** | **AA** (Normal), AAA (Large) |
+| **`warning` on `paper`** | `#7D4B16` | `#ECDFCD` | **5.54:1** | **AA** (Normal), AAA (Large) |
+| **`--border-interactive` on `paper`** | `#7F6D53` | `#ECDFCD` | **3.80:1** | **AA Non-Text** (SC 1.4.11) |
+
+### 6.3 Editorial Tri-Font System
+
+- **Display & Editorial Headings (`--font-serif`)**: `Instrument Serif` (regular `400` + *italic* emphasis) for hero headlines, internal page H1/H2s, KPI stat numerals, and brand wordmark.
+- **UI Body & Tables (`--font-sans`)**: `Inter` (`400`, `500`, `600`, `700`) for body copy, cards, forms, and dense data tables.
+- **Micro-Metadata & Technical Tags (`--font-mono`)**: `JetBrains Mono` (`500`, `600`, `700`) for tracked eyebrows, role/status badges, HTTP method pills, and tabular timestamps.
+
+---
+
+## 7. Terminology Glossary & Naming Governance
 
 | Use This (Brand-Aligned) | Avoid This (Internal / Jargon in User UI) | Notes |
 | :--- | :--- | :--- |
@@ -245,7 +305,7 @@ Use standardized human-readable labels mapped 1:1 to backend enums:
 
 ---
 
-## 7. Navigation
+## 8. Navigation
 
 - [Design System Specification (`DESIGN.md`)](./DESIGN.md)
 - [Data Design Document (`ddd.md`)](./ddd.md)

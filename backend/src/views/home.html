@@ -4,34 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Alumni Tracking System | Home</title>
-  <meta name="description" content="Alumni Hub connects university graduates, students, and partner recruiters through verified career opportunities, transparent application tracking, and campus bulletins.">
+  <meta name="description" content="Istanbul University MIS Alumni Network — verified alumni directory, peer job referrals, and official campus announcements in one calm editorial workspace.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body class="landing-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header>
     <div class="nav-container">
       <a href="/home" class="brand" aria-label="Alumni Hub Home">
-        <span class="brand-crest" aria-hidden="true">AH</span>
-        <span>Alumni Hub</span>
-        <span class="brand-badge">Network</span>
+        <span class="brand-wordmark">Alumni Hub</span>
+        <span class="brand-badge">IU Network</span>
       </a>
       <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
-        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
         </svg>
       </button>
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <ul>
-          <li><a href="/home" class="active" aria-current="page">Home</a></li>
+        <ul class="nav-center-list">
           <li><a href="/users">Directory</a></li>
-          <li><a href="/jobs">Opportunities</a></li>
-          <li><a href="/applications">Applications</a></li>
-          <li><a href="/announcements">Bulletins</a></li>
+          <li><a href="/jobs">Jobs</a></li>
+          <li><a href="/announcements">Announcements</a></li>
           <li><a href="/about">About</a></li>
           <li><a href="/api/swagger" target="_blank" rel="noopener noreferrer">API Docs</a></li>
         </ul>
@@ -41,200 +41,318 @@
 
   <main>
     <div id="main-content" tabindex="-1"></div>
-    <section class="hero-split hero-display" aria-labelledby="hero-heading">
-      <div>
-        <div class="hero-tag">Verified Institutional Career Network</div>
-        <h1 id="hero-heading">Where Academic Legacy Meets <span class="accent">Career Momentum</span>.</h1>
-        <p class="lead">
-          Alumni Hub unites graduates, current students, and partner recruiters in one structured portal.
-          Publish trusted opportunities, monitor applications transparently, and stay aligned with official campus bulletins.
+
+    <!-- 1. FULL-VIEWPORT EDITORIAL HERO -->
+    <section id="editorial-hero" class="editorial-hero" aria-labelledby="hero-heading">
+      <div id="hero-parallax-layer" class="hero-media-layer" aria-hidden="true">
+        <picture>
+          <source srcset="/images/hero-campus.webp" type="image/webp">
+          <img
+            src="/images/hero-campus.jpeg"
+            alt=""
+            class="hero-campus-img"
+            width="2400"
+            height="1350"
+            fetchpriority="high"
+            decoding="async"
+          >
+        </picture>
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-bottom-fade" aria-hidden="true"></div>
+
+      <div class="hero-inner">
+        <div class="hero-editorial-copy">
+          <p class="eyebrow-mono hero-eyebrow">ISTANBUL UNIVERSITY &middot; MIS ALUMNI NETWORK</p>
+          <h1 id="hero-heading" class="hero-serif-headline">
+            <span class="hero-line">Stay connected.</span>
+            <span class="hero-line">Build what <em>comes next.</em></span>
+          </h1>
+          <p class="hero-subtitle">
+            Verified alumni directory, peer job referrals, and official campus announcements in one calm, high-trust workspace built for cohorts past and present.
+          </p>
+          <div class="hero-cta-row">
+            <a href="/jobs" class="btn-ember-pill">Explore open roles</a>
+            <a id="hero-secondary-cta" href="/login" class="hero-quiet-link">Sign in</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SCROLL-LINKED EDITORIAL MANIFESTO (DARK WARM CHARCOAL) -->
+    <section id="manifesto-band" class="manifesto-band" aria-labelledby="manifesto-heading">
+      <div class="manifesto-inner">
+        <p class="eyebrow-mono manifesto-eyebrow">THE GAP</p>
+        <h2 id="manifesto-heading" class="sr-only">Why the Istanbul University alumni network needs a shared home</h2>
+
+        <p class="manifesto-prose">
+          <span class="manifesto-word">Scattered</span>
+          <span class="manifesto-word">LinkedIn</span>
+          <span class="manifesto-word">profiles.</span>
+          <span class="manifesto-word">Buried</span>
+          <span class="manifesto-word">group-chat</span>
+          <span class="manifesto-word">job</span>
+          <span class="manifesto-word">links.</span>
+          <span class="manifesto-word">A</span>
+          <span class="manifesto-word">graduation</span>
+          <span class="manifesto-word">photo</span>
+          <span class="manifesto-word">with</span>
+          <span class="manifesto-word manifesto-serif">no</span>
+          <span class="manifesto-word manifesto-serif">way</span>
+          <span class="manifesto-word manifesto-serif">to</span>
+          <span class="manifesto-word manifesto-serif">reach</span>
+          <span class="manifesto-word">the</span>
+          <span class="manifesto-word">people</span>
+          <span class="manifesto-word">in</span>
+          <span class="manifesto-word">it.</span>
+          <span class="manifesto-word">Every</span>
+          <span class="manifesto-word">&ldquo;we</span>
+          <span class="manifesto-word">should</span>
+          <span class="manifesto-word">catch</span>
+          <span class="manifesto-word">up&rdquo;</span>
+          <span class="manifesto-word">fades</span>
+          <span class="manifesto-word">when</span>
+          <span class="manifesto-word">there</span>
+          <span class="manifesto-word">is</span>
+          <span class="manifesto-word manifesto-serif">no</span>
+          <span class="manifesto-word manifesto-serif">shared</span>
+          <span class="manifesto-word manifesto-serif">home</span>
+          <span class="manifesto-word">for</span>
+          <span class="manifesto-word">the</span>
+          <span class="manifesto-word">network.</span>
         </p>
-        <div class="btn-group">
-          <a href="/jobs" class="btn btn-primary">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="7" width="20" height="14" rx="2"></rect>
-              <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
-            </svg>
-            Browse Open Roles
-          </a>
-          <a href="/users" class="btn btn-secondary">Open Directory</a>
-          <a href="/api/swagger" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">OpenAPI Explorer</a>
-        </div>
-      </div>
 
-      <aside class="pulse-panel" aria-label="Live network overview">
-        <div class="pulse-header">
-          <span class="pulse-title">Network Pulse</span>
-          <span id="pulse-health-status" class="status-indicator">System Operational</span>
-        </div>
-        <div class="pulse-metrics">
-          <div class="pulse-metric">
-            <div id="pulse-members" class="pulse-metric-val">4</div>
-            <div class="pulse-metric-label">Directory Members</div>
+        <div class="manifesto-metrics" aria-label="Platform guarantees">
+          <div class="manifesto-metric">
+            <span id="manifesto-metric-jobs" class="manifesto-metric-num">Live</span>
+            <span class="manifesto-metric-label">Peer-referred open roles</span>
           </div>
-          <div class="pulse-metric">
-            <div id="pulse-jobs" class="pulse-metric-val">Active</div>
-            <div class="pulse-metric-label">Open Opportunities</div>
+          <div class="manifesto-metric">
+            <span class="manifesto-metric-num">PostgreSQL</span>
+            <span class="manifesto-metric-label">Relational 1:N &amp; N:M integrity</span>
           </div>
-          <div class="pulse-metric">
-            <div id="pulse-apps" class="pulse-metric-val">Tracked</div>
-            <div class="pulse-metric-label">Candidate Applications</div>
+          <div class="manifesto-metric">
+            <span class="manifesto-metric-num">409 Guard</span>
+            <span class="manifesto-metric-label">Zero duplicate applications</span>
           </div>
-          <div class="pulse-metric">
-            <div id="pulse-bulletins" class="pulse-metric-val">3</div>
-            <div class="pulse-metric-label">Campus Bulletins</div>
+          <div class="manifesto-metric">
+            <span class="manifesto-metric-num">RBAC</span>
+            <span class="manifesto-metric-label">Verified student, alumni &amp; admin roles</span>
           </div>
         </div>
-        <div class="endpoint-list">
-          <a href="/jobs" class="endpoint-item">
-            <span class="endpoint-left">
-              <span class="endpoint-method">VIEW</span>
-              <span class="endpoint-path">/jobs</span>
-            </span>
-            <span class="endpoint-desc">Career Board</span>
-          </a>
-          <a href="/applications" class="endpoint-item">
-            <span class="endpoint-left">
-              <span class="endpoint-method">VIEW</span>
-              <span class="endpoint-path">/applications</span>
-            </span>
-            <span class="endpoint-desc">Pipeline Tracker</span>
-          </a>
-          <a href="/announcements" class="endpoint-item">
-            <span class="endpoint-left">
-              <span class="endpoint-method">VIEW</span>
-              <span class="endpoint-path">/announcements</span>
-            </span>
-            <span class="endpoint-desc">Official Notices</span>
-          </a>
-        </div>
-      </aside>
-    </section>
-
-    <section class="page-section" aria-labelledby="personas-heading">
-      <div class="section-header">
-        <div>
-          <div class="section-kicker">Built for Our Community</div>
-          <h2 id="personas-heading">Focused Workflows for Every Network Role</h2>
-          <p>Purpose-built portals serving graduates giving back, students launching careers, and partners hiring vetted talent.</p>
-        </div>
-      </div>
-
-      <div class="grid-3">
-        <article class="card card-interactive">
-          <div>
-            <div class="card-icon card-icon-gold" aria-hidden="true">
-              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                <path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5"></path>
-              </svg>
-            </div>
-            <div class="section-kicker">For Alumni</div>
-            <h3>Mentor &amp; Hire Trusted Talent</h3>
-            <p>
-              Publish open roles from your engineering or research teams directly to verified graduates and senior students in under a minute.
-            </p>
-          </div>
-          <a href="/jobs" class="card-link">Publish an Opportunity &rarr;</a>
-        </article>
-
-        <article class="card card-interactive">
-          <div>
-            <div class="card-icon" aria-hidden="true">
-              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-              </svg>
-            </div>
-            <div class="section-kicker">For Students</div>
-            <h3>Launch Your Career Clearly</h3>
-            <p>
-              Filter alumni-authored roles by work mode, apply cleanly with built-in duplicate safeguards, and monitor every stage from applied to accepted.
-            </p>
-          </div>
-          <a href="/applications" class="card-link">Track My Applications &rarr;</a>
-        </article>
-
-        <article class="card card-interactive">
-          <div>
-            <div class="card-icon card-icon-success" aria-hidden="true">
-              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-            </div>
-            <div class="section-kicker">For Recruiters</div>
-            <h3>Structured Talent Pipelines</h3>
-            <p>
-              Manage validated listings, audit duplicate-free candidate pipelines by status, and broadcast career fairs via official campus bulletins.
-            </p>
-          </div>
-          <a href="/announcements" class="card-link">View Campus Bulletins &rarr;</a>
-        </article>
       </div>
     </section>
 
-    <section class="page-section" aria-labelledby="api-heading">
-      <div class="section-header">
-        <div>
-          <div class="section-kicker">Developer &amp; Integration Surface</div>
-          <h2 id="api-heading">Interactive Endpoint Explorer</h2>
-          <p>Every portal is backed by versioned REST endpoints documented in OpenAPI 3.0 with deterministic health telemetry.</p>
+    <!-- 3. INTERACTIVE LIVE PLATFORM SHOWCASE -->
+    <section id="live-showcase" class="showcase-section" aria-labelledby="showcase-heading">
+      <div class="landing-container">
+        <div class="showcase-intro">
+          <p class="eyebrow-mono">IN PRACTICE</p>
+          <h2 id="showcase-heading" class="editorial-h2">See the live network at work.</h2>
+          <p class="editorial-lead">
+            Filter active job postings streamed directly from PostgreSQL, inspect today&rsquo;s external career insight, or verify runtime telemetry.
+          </p>
         </div>
-        <a href="/about" class="btn btn-secondary btn-sm">Architecture Specs</a>
+
+        <div class="showcase-frame">
+          <div class="showcase-topbar">
+            <div class="showcase-window-dots" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="showcase-tabs" role="tablist" aria-label="Live platform preview">
+              <button
+                type="button"
+                role="tab"
+                id="tab-roles"
+                aria-selected="true"
+                aria-controls="panel-roles"
+                data-showcase-tab="roles"
+                class="showcase-tab active"
+              >
+                Open Roles
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-insight"
+                aria-selected="false"
+                aria-controls="panel-insight"
+                data-showcase-tab="insight"
+                class="showcase-tab"
+              >
+                Career Insight
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-health"
+                aria-selected="false"
+                aria-controls="panel-health"
+                data-showcase-tab="health"
+                class="showcase-tab"
+              >
+                Network Health
+              </button>
+            </div>
+            <code id="showcase-active-endpoint" class="showcase-route-pill">GET /api/jobs</code>
+          </div>
+
+          <!-- Panel 1: Live Open Roles -->
+          <div
+            id="panel-roles"
+            role="tabpanel"
+            aria-labelledby="tab-roles"
+            data-showcase-panel="roles"
+            class="showcase-panel active"
+          >
+            <div class="showcase-toolbar">
+              <label for="showcase-job-filter" class="sr-only">Filter live job postings</label>
+              <input
+                type="search"
+                id="showcase-job-filter"
+                class="showcase-filter-input"
+                placeholder="Filter live roles by title, company, location, or alumni author..."
+                autocomplete="off"
+              >
+              <div class="showcase-toolbar-meta">
+                <span id="showcase-job-count" class="badge badge-priority-normal">Loading...</span>
+                <a href="/jobs" class="btn btn-primary btn-sm">Open Career Board</a>
+              </div>
+            </div>
+
+            <div id="showcase-jobs-list" class="showcase-jobs-list" aria-live="polite">
+              <div class="showcase-empty">
+                <p class="showcase-empty-title">Loading live postings from PostgreSQL...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: External Career Insight -->
+          <div
+            id="panel-insight"
+            role="tabpanel"
+            aria-labelledby="tab-insight"
+            data-showcase-panel="insight"
+            class="showcase-panel"
+            hidden
+          >
+            <div class="showcase-insight-body">
+              <div class="showcase-insight-header">
+                <span class="eyebrow-mono">EXTERNAL PROVIDER &middot; FAIL-OPEN 2.5S GUARD</span>
+                <button type="button" id="showcase-refresh-insight" class="btn btn-secondary btn-sm">New insight</button>
+              </div>
+              <blockquote id="showcase-insight-quote" class="showcase-insight-quote">
+                &ldquo;Loading live career insight...&rdquo;
+              </blockquote>
+              <p id="showcase-insight-guidance" class="showcase-insight-guidance">
+                Pair concise application materials with direct referrals from alumni hiring managers.
+              </p>
+              <div class="showcase-insight-footer">
+                <span id="showcase-insight-source" class="showcase-mono-tag">adviceslip.com &middot; connecting</span>
+                <a href="/profile" class="card-inline-link">View personalized dashboard &rarr;</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Live Network Health -->
+          <div
+            id="panel-health"
+            role="tabpanel"
+            aria-labelledby="tab-health"
+            data-showcase-panel="health"
+            class="showcase-panel"
+            hidden
+          >
+            <div class="showcase-health-body">
+              <div class="showcase-health-top">
+                <div>
+                  <p class="eyebrow-mono">LIVE RUNTIME TELEMETRY</p>
+                  <h3 class="showcase-health-title">Express + PostgreSQL Service Probe</h3>
+                </div>
+                <span id="showcase-health-badge" class="badge badge-accepted">Checking...</span>
+              </div>
+
+              <div class="showcase-health-grid">
+                <div class="showcase-health-tile">
+                  <span class="showcase-health-label">Database</span>
+                  <strong id="showcase-health-db" class="showcase-health-val">PostgreSQL 16</strong>
+                </div>
+                <div class="showcase-health-tile">
+                  <span class="showcase-health-label">Process Uptime</span>
+                  <strong id="showcase-health-uptime" class="showcase-health-val">&mdash;</strong>
+                </div>
+                <div class="showcase-health-tile">
+                  <span class="showcase-health-label">Runtime</span>
+                  <strong id="showcase-health-node" class="showcase-health-val">Node.js LTS</strong>
+                </div>
+                <div class="showcase-health-tile">
+                  <span class="showcase-health-label">Transactional Mail</span>
+                  <strong id="showcase-health-mail" class="showcase-health-val">Mailtrap :2525</strong>
+                </div>
+                <div class="showcase-health-tile">
+                  <span class="showcase-health-label">Insight Service</span>
+                  <strong id="showcase-health-insight" class="showcase-health-val">adviceslip.com</strong>
+                </div>
+                <div class="showcase-health-tile">
+                  <span class="showcase-health-label">OpenAPI Specification</span>
+                  <a href="/api/swagger" class="showcase-health-link" target="_blank" rel="noopener noreferrer">Explore Swagger 3.0 &rarr;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="api-section">
-        <div class="endpoint-list">
-          <div class="endpoint-item">
-            <div class="endpoint-left">
-              <span class="endpoint-method">GET</span>
-              <a href="/api/swagger" class="endpoint-path" target="_blank" rel="noopener noreferrer">/api/swagger</a>
-            </div>
-            <span class="endpoint-desc">Interactive Swagger OpenAPI 3.0 documentation UI</span>
+    <!-- 4. CLEAN EMBER LIGHT ARCHITECTURAL FEATURE INDEX -->
+    <section class="arch-index-section" aria-labelledby="index-heading">
+      <div class="landing-container">
+        <div class="arch-index-header">
+          <div>
+            <p class="eyebrow-mono">PLATFORM ARCHITECTURE</p>
+            <h2 id="index-heading" class="editorial-h2">Built around three durable workflows.</h2>
           </div>
+          <a href="/register" class="btn btn-primary">Join the network</a>
+        </div>
 
-          <div class="endpoint-item">
-            <div class="endpoint-left">
-              <span class="endpoint-method">GET</span>
-              <a href="/api/users" class="endpoint-path" target="_blank" rel="noopener noreferrer">/api/users</a>
+        <div class="arch-index-grid">
+          <article class="arch-index-item">
+            <span class="arch-index-num">01 / CAREER REFERRALS</span>
+            <h3 class="arch-index-title">Peer Job Board &amp; Pipeline</h3>
+            <p class="arch-index-desc">
+              Graduates and partner teams publish verified engineering, product, and research roles. Students apply cleanly with database-level duplicate protection and transparent status tracking.
+            </p>
+            <div class="arch-index-links">
+              <a href="/jobs">Browse open roles &rarr;</a>
+              <a href="/applications">Application tracker</a>
             </div>
-            <span class="endpoint-desc">List all registered members across alumni, student, faculty, and admin roles</span>
-          </div>
+          </article>
 
-          <div class="endpoint-item">
-            <div class="endpoint-left">
-              <span class="endpoint-method">GET</span>
-              <a href="/api/jobs" class="endpoint-path" target="_blank" rel="noopener noreferrer">/api/jobs</a>
+          <article class="arch-index-item">
+            <span class="arch-index-num">02 / COHORT DIRECTORY</span>
+            <h3 class="arch-index-title">Verified Member Registry</h3>
+            <p class="arch-index-desc">
+              Search graduates, current students, faculty, and administrators across cohorts with strict role-based access control, salted <code>scrypt</code> credentials, and personal activity workspaces.
+            </p>
+            <div class="arch-index-links">
+              <a href="/users">Open directory &rarr;</a>
+              <a href="/profile">Member profile</a>
             </div>
-            <span class="endpoint-desc">Retrieve relational job postings authored by alumni and partner recruiters</span>
-          </div>
+          </article>
 
-          <div class="endpoint-item">
-            <div class="endpoint-left">
-              <span class="endpoint-method">GET</span>
-              <a href="/api/applications" class="endpoint-path" target="_blank" rel="noopener noreferrer">/api/applications</a>
+          <article class="arch-index-item">
+            <span class="arch-index-num">03 / CAMPUS &amp; OPENAPI</span>
+            <h3 class="arch-index-title">Bulletins &amp; REST Contract</h3>
+            <p class="arch-index-desc">
+              Follow prioritized academic, career, and reunion notices alongside a self-documented OpenAPI 3.0 REST surface, fail-open external integrations, and automated container smoke gates.
+            </p>
+            <div class="arch-index-links">
+              <a href="/announcements">Read announcements &rarr;</a>
+              <a href="/api/swagger" target="_blank" rel="noopener noreferrer">OpenAPI Explorer</a>
             </div>
-            <span class="endpoint-desc">Inspect candidate applications with unique constraint 409 Conflict guard</span>
-          </div>
-
-          <div class="endpoint-item">
-            <div class="endpoint-left">
-              <span class="endpoint-method">GET</span>
-              <a href="/api/announcements" class="endpoint-path" target="_blank" rel="noopener noreferrer">/api/announcements</a>
-            </div>
-            <span class="endpoint-desc">Query campus bulletins with optional category and priority filters</span>
-          </div>
-
-          <div class="endpoint-item">
-            <div class="endpoint-left">
-              <span class="endpoint-method">GET</span>
-              <a href="/api/health" class="endpoint-path" target="_blank" rel="noopener noreferrer">/api/health</a>
-            </div>
-            <span class="endpoint-desc">Live JSON uptime, runtime diagnostics, and PostgreSQL connectivity probe</span>
-          </div>
+          </article>
         </div>
       </div>
     </section>
@@ -244,48 +362,26 @@
     <div class="footer-inner">
       <div class="footer-brand">
         <span class="footer-brand-name">Alumni Hub</span>
-        <span class="footer-tagline">Where Academic Legacy Meets Career Momentum.</span>
+        <span class="footer-tagline">Istanbul University &middot; MIS Alumni Tracking System</span>
       </div>
       <div class="footer-links">
         <a href="/home">Home</a>
         <a href="/users">Directory</a>
-        <a href="/jobs">Opportunities</a>
+        <a href="/jobs">Jobs</a>
         <a href="/applications">Applications</a>
-        <a href="/announcements">Bulletins</a>
+        <a href="/announcements">Announcements</a>
         <a href="/about">About</a>
-        <a href="/api/swagger" target="_blank" rel="noopener noreferrer">Swagger API</a>
+        <a href="/api/swagger" target="_blank" rel="noopener noreferrer">API Docs</a>
         <a href="/api/health" target="_blank" rel="noopener noreferrer">Health</a>
       </div>
       <div class="footer-copy">
-        <span>&copy; 2026 Alumni Hub &bull; Powered by Alumni Tracking System</span>
-        <span>Collegiate Obsidian Design System &bull; WCAG 2.1 AA</span>
+        <span>&copy; 2026 Alumni Hub &middot; Alumni Tracking System</span>
+        <span>HearthCode Ember Light &middot; WCAG 2.1 AA Verified</span>
       </div>
     </div>
   </footer>
 
   <script src="/js/nav.js"></script>
-  <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      Promise.allSettled([
-        fetch('/api/users').then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/jobs').then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/applications').then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/announcements').then((r) => (r.ok ? r.json() : null)),
-      ]).then(([usersRes, jobsRes, appsRes, annRes]) => {
-        if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value)) {
-          document.getElementById('pulse-members').textContent = usersRes.value.length;
-        }
-        if (jobsRes.status === 'fulfilled' && Array.isArray(jobsRes.value)) {
-          document.getElementById('pulse-jobs').textContent = jobsRes.value.length;
-        }
-        if (appsRes.status === 'fulfilled' && Array.isArray(appsRes.value)) {
-          document.getElementById('pulse-apps').textContent = appsRes.value.length;
-        }
-        if (annRes.status === 'fulfilled' && Array.isArray(annRes.value)) {
-          document.getElementById('pulse-bulletins').textContent = annRes.value.length;
-        }
-      });
-    });
-  </script>
+  <script src="/js/landing.js"></script>
 </body>
 </html>

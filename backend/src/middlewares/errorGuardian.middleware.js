@@ -139,6 +139,9 @@ function errorGuardian(err, req, res, next) {
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Error ${safeStatus} | Alumni System</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
       <link rel="stylesheet" href="/css/tokens.css">
       <link rel="stylesheet" href="/css/style.css">
     </head>
@@ -146,15 +149,15 @@ function errorGuardian(err, req, res, next) {
       <header>
         <div class="nav-container">
           <a href="/home" class="brand" aria-label="Alumni Hub Home">
-            <span class="brand-crest" aria-hidden="true">AH</span>
-            <span>Alumni Hub</span>
+            <span class="brand-wordmark">Alumni Hub</span>
             <span class="brand-badge brand-badge-danger">Error ${safeStatus}</span>
           </a>
-          <nav class="primary-nav" aria-label="Primary navigation">
-            <ul>
-              <li><a href="/home">Home</a></li>
-              <li><a href="/jobs">Opportunities</a></li>
-              <li><a href="/announcements">Bulletins</a></li>
+          <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+            <ul class="nav-center-list">
+              <li><a href="/users">Directory</a></li>
+              <li><a href="/jobs">Jobs</a></li>
+              <li><a href="/announcements">Announcements</a></li>
+              <li><a href="/about">About</a></li>
             </ul>
           </nav>
         </div>
@@ -176,6 +179,19 @@ function errorGuardian(err, req, res, next) {
           </section>
         </div>
       </main>
+      <footer>
+        <div class="footer-inner">
+          <div class="footer-brand">
+            <span class="footer-brand-name">Alumni Hub</span>
+            <span class="footer-tagline">Istanbul University &middot; MIS Alumni Tracking System</span>
+          </div>
+          <div class="footer-copy">
+            <span>&copy; 2026 Alumni Hub &middot; System Guardian</span>
+            <span>HearthCode Ember Light</span>
+          </div>
+        </div>
+      </footer>
+      <script src="/js/nav.js"></script>
     </body>
     </html>
   `);
