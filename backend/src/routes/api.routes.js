@@ -8,6 +8,8 @@ const apiAuthRoutes = require('./apiAuth.routes');
 const apiAdminRoutes = require('./apiAdmin.routes');
 const apiInsightRoutes = require('./apiInsight.routes');
 const swaggerRoutes = require('./swagger.routes');
+const apiAuthController = require('../controllers/apiAuth.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
@@ -17,16 +19,20 @@ router.use('/', healthRoutes);
 // Mount Authentication under /api/auth
 router.use('/auth', apiAuthRoutes);
 
+// Top-level Auth API aliases (/api/login & /api/me)
+router.post('/login', apiAuthController.login);
+router.get('/me', authMiddleware, apiAuthController.strictMe);
+
 // Mount Admin RBAC endpoints under /api/admin
 router.use('/admin', apiAdminRoutes);
 
 // Mount External Insights under /api/insights
 router.use('/insights', apiInsightRoutes);
 
-// Mount In-Memory User CRUD under /api/users (Handled by ApiUserController)
+// Mount User CRUD under /api/users (Handled by ApiUserController)
 router.use('/users', apiUserRoutes);
 
-// Mount In-Memory Announcement CRUD under /api/announcements (Handled by ApiAnnouncementController)
+// Mount Announcement CRUD under /api/announcements (Handled by ApiAnnouncementController)
 router.use('/announcements', apiAnnouncementRoutes);
 
 // Mount Job Postings under /api/jobs (Handled by ApiJobPostingController)
@@ -38,13 +44,15 @@ router.use('/applications', apiApplicationRoutes);
 // Mount Swagger & OpenAPI Documentation under /api/swagger, /api/docs
 router.use('/', swaggerRoutes);
 
-// Intentionally triggered 5xx error endpoint for testing/diagnostic purposes
-router.get('/error-test', (req, res, next) => {
-  const err = new Error(req.query.message || 'Simulated runtime server crash');
-  if (req.query.status) {
-    err.status = parseInt(req.query.status, 10);
-  }
-  next(err);
-});
+// Intentionally triggered 5xx error endpoint for testing/diagnostic purposes (disabled in production)
+if (process.env.NODE_ENV !== 'production') {
+  router.get('/error-test', (req, res, next) => {
+    const err = new Error(req.query.message || 'Simulated runtime server crash');
+    if (req.query.status) {
+      err.status = parseInt(req.query.status, 10);
+    }
+    next(err);
+  });
+}
 
 module.exports = router;

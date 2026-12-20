@@ -21,10 +21,21 @@ const viewsPath = path.resolve(__dirname, '../views');
  */
 const getJobsView = async (req, res, next) => {
   try {
-    const [jobs, users] = await Promise.all([
-      jobPostingService.getAllJobPostings(),
-      userService.getAllUsers(),
-    ]);
+    const jobsPromise = jobPostingService.getAllJobPostings();
+    let usersPromise = Promise.resolve([]);
+
+    if (req.user) {
+      if (String(req.user.role || '').toLowerCase() === 'admin') {
+        usersPromise = userService.getAllUsers();
+      } else {
+        usersPromise = userService
+          .getUserById(req.user.id)
+          .then((u) => (u ? [u] : []))
+          .catch(() => []);
+      }
+    }
+
+    const [jobs, users] = await Promise.all([jobsPromise, usersPromise]);
 
     const filePath = path.join(viewsPath, 'jobs.html');
     if (!fs.existsSync(filePath)) {
@@ -75,7 +86,8 @@ const getJobDetailView = async (req, res, next) => {
 const handleCreateJob = async (req, res, next) => {
   try {
     const { userId, user_id, title, company, location, description, city } = req.body || {};
-    const authorId = userId || user_id;
+    const isAdmin = Boolean(req.user && String(req.user.role || '').toLowerCase() === 'admin');
+    const authorId = isAdmin && (userId || user_id) ? (userId || user_id) : req.user.id;
 
     const newJob = await jobPostingService.createJobPosting({
       userId: authorId,

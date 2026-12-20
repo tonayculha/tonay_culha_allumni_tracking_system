@@ -1,20 +1,52 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { pool, query } = require('../config/db');
 const logger = require('../utils/logger');
 const { hashPassword } = require('../utils/auth');
 const { jobPostingFactory } = require('./factories/jobPostingFactory');
 
 const DEFAULT_ADMIN_ID = '55555555-5555-4555-a555-555555555555';
-const DEFAULT_ADMIN_EMAIL = process.env.ADMIN_SEED_EMAIL || 'tonay@alumni.edu';
-const DEFAULT_ADMIN_NAME = process.env.ADMIN_SEED_NAME || 'Tonay Cula';
-const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD || 'Admin123!';
+
+const getAdminEmail = () =>
+  (process.env.ADMIN_EMAIL || process.env.ADMIN_SEED_EMAIL || 'tonay@alumni.edu').trim().toLowerCase();
+const getAdminName = () =>
+  (process.env.ADMIN_NAME || process.env.ADMIN_SEED_NAME || 'Tonay Cula').trim();
+const getAdminPassword = () =>
+  process.env.ADMIN_PASSWORD || process.env.ADMIN_SEED_PASSWORD || 'Admin123!';
 
 /**
- * Ensures the primary admin account (Tonay) exists with the 'admin' role and a valid password_hash.
+ * Ensures the primary admin account exists with the 'admin' role and a valid password_hash.
  */
 const seedDefaultAdmin = async () => {
-  const passwordHash = hashPassword(DEFAULT_ADMIN_PASSWORD);
+  const adminEmail = getAdminEmail();
+  const adminName = getAdminName();
+  const adminPassword = getAdminPassword();
+  const passwordHash = hashPassword(adminPassword);
+  const explicitPasswordSet = Boolean(process.env.ADMIN_PASSWORD || process.env.ADMIN_SEED_PASSWORD);
+
+  const existingByEmail = await query(
+    'SELECT id FROM users WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))',
+    [adminEmail]
+  );
+
+  if (existingByEmail.rows && existingByEmail.rows.length > 0) {
+    await query(
+      `UPDATE users
+       SET role = 'admin',
+           password_hash = CASE WHEN $2 THEN $3 ELSE COALESCE(users.password_hash, $3) END,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [existingByEmail.rows[0].id, explicitPasswordSet, passwordHash]
+    );
+    logger.info(`Default admin account ensured: ${adminEmail}`);
+    return;
+  }
+
+  const existingById = await query('SELECT id FROM users WHERE id = $1', [DEFAULT_ADMIN_ID]);
+  const targetId =
+    existingById.rows && existingById.rows.length > 0 ? crypto.randomUUID() : DEFAULT_ADMIN_ID;
+
   await query(
     `INSERT INTO users (id, name, email, role, password_hash, created_at, updated_at)
      VALUES ($1, $2, $3, 'admin', $4, NOW(), NOW())
@@ -22,9 +54,9 @@ const seedDefaultAdmin = async () => {
        role = 'admin',
        password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash),
        updated_at = NOW()`,
-    [DEFAULT_ADMIN_ID, DEFAULT_ADMIN_NAME, DEFAULT_ADMIN_EMAIL.toLowerCase(), passwordHash]
+    [targetId, adminName, adminEmail, passwordHash]
   );
-  logger.info(`Default admin account ensured: ${DEFAULT_ADMIN_EMAIL}`);
+  logger.info(`Default admin account ensured: ${adminEmail}`);
 };
 
 /**
@@ -49,7 +81,7 @@ const runSeeds = async () => {
     logger.info(`Seed applied successfully: ${file}`);
   }
 
-  // Ensure default admin account (Tonay) is seeded with 'admin' role
+  // Ensure default admin account is seeded with 'admin' role
   await seedDefaultAdmin();
 
   // Seed job postings linked to registered users via jobPostingFactory
@@ -77,4 +109,6 @@ if (require.main === module) {
 module.exports = {
   runSeeds,
   seedDefaultAdmin,
+  getAdminEmail,
+  getAdminPassword,
 };

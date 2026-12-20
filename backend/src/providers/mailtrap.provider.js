@@ -1,19 +1,14 @@
 const nodemailer = require('nodemailer');
 const config = require('../config/env');
 
+const SMTP_TIMEOUT_MS = 5000;
 let cachedTransporter = null;
 
 /**
- * Determines whether real SMTP credentials are configured and safe to use.
- * Always returns false during automated tests (NODE_ENV === 'test') so no
- * external network calls are ever made during `npm test`.
+ * Checks whether non-placeholder Mailtrap SMTP credentials are present in configuration.
  * @returns {boolean}
  */
-const isSmtpConfigured = () => {
-  if (process.env.NODE_ENV === 'test') {
-    return false;
-  }
-
+const hasMailCredentials = () => {
   const { user, pass } = config.mail;
   if (!user || !pass) {
     return false;
@@ -27,19 +22,42 @@ const isSmtpConfigured = () => {
 };
 
 /**
+ * Determines whether real SMTP credentials are configured and safe to use.
+ * Always returns false during automated tests (NODE_ENV === 'test') so no
+ * external network calls are ever made during `npm test`.
+ * @returns {boolean}
+ */
+const isSmtpConfigured = () => {
+  if (process.env.NODE_ENV === 'test') {
+    return false;
+  }
+
+  return hasMailCredentials();
+};
+
+/**
+ * Builds Nodemailer SMTP transport options with explicit 5-second timeouts.
+ * @returns {object}
+ */
+const getTransportOptions = () => ({
+  host: config.mail.host,
+  port: config.mail.port,
+  connectionTimeout: SMTP_TIMEOUT_MS,
+  greetingTimeout: SMTP_TIMEOUT_MS,
+  socketTimeout: SMTP_TIMEOUT_MS,
+  auth: {
+    user: config.mail.user,
+    pass: config.mail.pass,
+  },
+});
+
+/**
  * Lazily creates and caches the Nodemailer SMTP transporter for Mailtrap.
  * @returns {import('nodemailer').Transporter}
  */
 const getTransporter = () => {
   if (!cachedTransporter) {
-    cachedTransporter = nodemailer.createTransport({
-      host: config.mail.host,
-      port: config.mail.port,
-      auth: {
-        user: config.mail.user,
-        pass: config.mail.pass,
-      },
-    });
+    cachedTransporter = nodemailer.createTransport(getTransportOptions());
   }
   return cachedTransporter;
 };
@@ -88,6 +106,9 @@ const sendMail = async ({ to, subject, text, html, from }) => {
 };
 
 module.exports = {
+  SMTP_TIMEOUT_MS,
+  hasMailCredentials,
   isSmtpConfigured,
+  getTransportOptions,
   sendMail,
 };

@@ -1,5 +1,7 @@
 const express = require('express');
 const apiAnnouncementController = require('../controllers/apiAnnouncement.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const { requireRole } = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
 
@@ -46,7 +48,7 @@ const router = express.Router();
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/', apiAnnouncementController.getAnnouncements);
-router.post('/', apiAnnouncementController.createAnnouncement);
+router.post('/', authMiddleware, requireRole('admin'), apiAnnouncementController.createAnnouncement);
 
 /**
  * @openapi
@@ -191,8 +193,8 @@ router.post('/', apiAnnouncementController.createAnnouncement);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/:id', apiAnnouncementController.getAnnouncementById);
-router.put('/:id', apiAnnouncementController.updateAnnouncement);
-router.patch('/:id', apiAnnouncementController.patchAnnouncement);
-router.delete('/:id', apiAnnouncementController.deleteAnnouncement);
+router.put('/:id', authMiddleware, requireRole('admin'), apiAnnouncementController.updateAnnouncement);
+router.patch('/:id', authMiddleware, requireRole('admin'), apiAnnouncementController.patchAnnouncement);
+router.delete('/:id', authMiddleware, requireRole('admin'), apiAnnouncementController.deleteAnnouncement);
 
 module.exports = router;

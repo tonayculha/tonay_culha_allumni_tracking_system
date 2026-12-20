@@ -53,8 +53,8 @@ const login = async (req, res, next) => {
 };
 
 /**
- * POST /api/auth/logout & GET /api/auth/logout
- * Clears the auth cookie and returns 200 JSON (or redirects if browser HTML request).
+ * POST /api/auth/logout
+ * Clears the auth cookie and returns 200 JSON.
  */
 const logout = (req, res) => {
   res.clearCookie(config.auth.cookieName, {
@@ -64,20 +64,45 @@ const logout = (req, res) => {
     path: '/',
   });
 
-  const expectsHtml =
-    req.method === 'GET' &&
-    req.accepts('html') &&
-    !req.xhr &&
-    !req.headers.accept?.includes('application/json');
-
-  if (expectsHtml) {
-    return res.redirect('/login?status=logged_out');
-  }
-
   return res.status(200).json({
     status: 'success',
     message: 'Logged out successfully.',
   });
+};
+
+/**
+ * GET /api/me
+ * Strict authenticated user endpoint (returns 401 via authMiddleware when unauthenticated,
+ * or 200 with { id, name, email, role } without password_hash when authenticated).
+ */
+const strictMe = async (req, res, next) => {
+  try {
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        status: 'error',
+        error: 'Unauthorized',
+        message: 'Authentication required.',
+      });
+    }
+
+    const user = await userModel.findById(req.user.id);
+    if (!user) {
+      return res.status(401).json({
+        status: 'error',
+        error: 'Unauthorized',
+        message: 'Authenticated user record not found.',
+      });
+    }
+
+    return res.status(200).json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 /**
@@ -187,6 +212,7 @@ module.exports = {
   login,
   logout,
   me,
+  strictMe,
   profile,
   forgotPassword,
   resetPassword,

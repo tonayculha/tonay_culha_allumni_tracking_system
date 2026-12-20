@@ -1,5 +1,7 @@
 const express = require('express');
 const announcementController = require('../controllers/announcement.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const { requireRole } = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
 
@@ -45,7 +47,7 @@ const router = express.Router();
  *         description: Validation error.
  */
 router.get('/', announcementController.getAnnouncementsView);
-router.post('/', announcementController.handleCreateAnnouncement);
+router.post('/', authMiddleware, requireRole('admin'), announcementController.handleCreateAnnouncement);
 
 /**
  * @openapi
@@ -72,7 +74,7 @@ router.post('/', announcementController.handleCreateAnnouncement);
  *         description: Announcement not found.
  */
 router.get('/:id', announcementController.getAnnouncementDetailView);
-router.post('/:id/delete', announcementController.handleDeleteAnnouncement);
-router.delete('/:id', announcementController.handleDeleteAnnouncement);
+router.post('/:id/delete', authMiddleware, requireRole('admin'), announcementController.handleDeleteAnnouncement);
+router.delete('/:id', authMiddleware, requireRole('admin'), announcementController.handleDeleteAnnouncement);
 
 module.exports = router;

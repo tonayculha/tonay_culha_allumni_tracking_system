@@ -1,6 +1,9 @@
 const express = require('express');
 const jobController = require('../controllers/job.controller');
 const apiJobPostingController = require('../controllers/apiJobPosting.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const { optionalAuth } = require('../middlewares/authMiddleware');
+const { requireJobOwnerOrAdmin } = require('../middlewares/roleMiddleware');
 const { validateJobPosting } = require('../middlewares/jobValidation.middleware');
 
 const router = express.Router();
@@ -31,20 +34,9 @@ const router = express.Router();
  *       201:
  *         description: Job posting created (AJAX clients).
  */
-router.get('/', jobController.getJobsView);
-router.post('/', validateJobPosting, jobController.handleCreateJob);
-router.put('/', validateJobPosting, (req, res, next) => {
-  if (req.body && (req.body.id || req.query.id)) {
-    req.params.id = req.body.id || req.query.id;
-    return apiJobPostingController.updateJob(req, res, next);
-  }
-  return res.status(400).json({
-    status: 'error',
-    error: 'Validation failed',
-    message: 'Job ID is required for update.',
-    details: ['Job ID must be specified in the route path (/jobs/:id) or payload.'],
-  });
-});
+router.get('/', optionalAuth, jobController.getJobsView);
+router.post('/', authMiddleware, validateJobPosting, jobController.handleCreateJob);
+router.put('/', authMiddleware, requireJobOwnerOrAdmin, validateJobPosting, apiJobPostingController.updateJob);
 
 /**
  * @openapi
@@ -68,8 +60,9 @@ router.put('/', validateJobPosting, (req, res, next) => {
  *         description: Redirects to /jobs?view=:id.
  */
 router.get('/:id', jobController.getJobDetailView);
-router.put('/:id', validateJobPosting, apiJobPostingController.updateJob);
-router.post('/:id/delete', jobController.handleDeleteJob);
-router.delete('/:id', jobController.handleDeleteJob);
+router.put('/:id', authMiddleware, requireJobOwnerOrAdmin, validateJobPosting, apiJobPostingController.updateJob);
+router.patch('/:id', authMiddleware, requireJobOwnerOrAdmin, apiJobPostingController.patchJob);
+router.post('/:id/delete', authMiddleware, requireJobOwnerOrAdmin, jobController.handleDeleteJob);
+router.delete('/:id', authMiddleware, requireJobOwnerOrAdmin, jobController.handleDeleteJob);
 
 module.exports = router;

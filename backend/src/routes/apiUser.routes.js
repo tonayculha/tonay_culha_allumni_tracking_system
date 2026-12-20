@@ -2,6 +2,9 @@ const express = require('express');
 const apiUserController = require('../controllers/apiUser.controller');
 const apiJobPostingController = require('../controllers/apiJobPosting.controller');
 const apiApplicationController = require('../controllers/apiApplication.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const { optionalAuth } = require('../middlewares/authMiddleware');
+const { requireRole, requireSelfOrAdmin } = require('../middlewares/roleMiddleware');
 const { validateJobPosting } = require('../middlewares/jobValidation.middleware');
 
 const router = express.Router();
@@ -54,8 +57,8 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/', apiUserController.getUsers);
-router.post('/', apiUserController.createUser);
+router.get('/', authMiddleware, apiUserController.getUsers);
+router.post('/', optionalAuth, apiUserController.createUser);
 
 /**
  * @openapi
@@ -211,10 +214,10 @@ router.post('/', apiUserController.createUser);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/:id', apiUserController.getUserById);
-router.put('/:id', apiUserController.updateUser);
-router.patch('/:id', apiUserController.patchUser);
-router.delete('/:id', apiUserController.deleteUser);
+router.get('/:id', authMiddleware, apiUserController.getUserById);
+router.put('/:id', authMiddleware, requireSelfOrAdmin('id'), apiUserController.updateUser);
+router.patch('/:id', authMiddleware, requireSelfOrAdmin('id'), apiUserController.patchUser);
+router.delete('/:id', authMiddleware, requireRole('admin'), apiUserController.deleteUser);
 
 /**
  * @openapi
@@ -302,8 +305,8 @@ router.delete('/:id', apiUserController.deleteUser);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/:id/jobs', apiJobPostingController.getUserJobs);
-router.post('/:id/jobs', validateJobPosting, apiJobPostingController.createUserJob);
+router.get('/:id/jobs', authMiddleware, apiJobPostingController.getUserJobs);
+router.post('/:id/jobs', authMiddleware, requireSelfOrAdmin('id'), validateJobPosting, apiJobPostingController.createUserJob);
 
 /**
  * @openapi
@@ -337,7 +340,7 @@ router.post('/:id/jobs', validateJobPosting, apiJobPostingController.createUserJ
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/:id/applications', apiApplicationController.getUserApplications);
+router.get('/:id/applications', authMiddleware, requireSelfOrAdmin('id'), apiApplicationController.getUserApplications);
 
 module.exports = router;
 

@@ -1,5 +1,11 @@
 const express = require('express');
 const applicationController = require('../controllers/application.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const {
+  forbidRoles,
+  requireApplicationOwnerOrAdmin,
+  requireApplicationViewerOrAdmin,
+} = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
 
@@ -29,8 +35,8 @@ const router = express.Router();
  *       201:
  *         description: Application created (AJAX clients).
  */
-router.get('/', applicationController.getApplicationsView);
-router.post('/', applicationController.handleCreateApplication);
+router.get('/', authMiddleware, applicationController.getApplicationsView);
+router.post('/', authMiddleware, forbidRoles('admin'), applicationController.handleCreateApplication);
 
 /**
  * @openapi
@@ -53,8 +59,8 @@ router.post('/', applicationController.handleCreateApplication);
  *       302:
  *         description: Redirects to /applications?view=:id.
  */
-router.get('/:id', applicationController.getApplicationDetailView);
-router.post('/:id/delete', applicationController.handleDeleteApplication);
-router.delete('/:id', applicationController.handleDeleteApplication);
+router.get('/:id', authMiddleware, requireApplicationViewerOrAdmin, applicationController.getApplicationDetailView);
+router.post('/:id/delete', authMiddleware, requireApplicationOwnerOrAdmin, applicationController.handleDeleteApplication);
+router.delete('/:id', authMiddleware, requireApplicationOwnerOrAdmin, applicationController.handleDeleteApplication);
 
 module.exports = router;

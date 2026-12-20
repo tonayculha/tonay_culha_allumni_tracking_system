@@ -22,10 +22,18 @@ const viewsPath = path.resolve(__dirname, '../views');
  */
 const getApplicationsView = async (req, res, next) => {
   try {
+    const isAdmin = Boolean(req.user && String(req.user.role || '').toLowerCase() === 'admin');
     const [applications, jobs, users] = await Promise.all([
-      applicationService.getAllApplications(),
+      isAdmin
+        ? applicationService.getAllApplications()
+        : applicationService.getApplicationsByUserId(req.user.id).catch(() => []),
       jobPostingService.getAllJobPostings(),
-      userService.getAllUsers(),
+      isAdmin
+        ? userService.getAllUsers()
+        : userService
+            .getUserById(req.user.id)
+            .then((u) => (u ? [u] : []))
+            .catch(() => []),
     ]);
 
     const filePath = path.join(viewsPath, 'applications.html');
@@ -77,12 +85,18 @@ const getApplicationDetailView = async (req, res, next) => {
  */
 const handleCreateApplication = async (req, res, next) => {
   try {
-    const { userId, user_id, jobId, job_id, status } = req.body || {};
-    const effectiveUserId = userId || user_id;
-    const effectiveJobId = jobId || job_id;
+    if (!req.user || String(req.user.role || '').toLowerCase() === 'admin') {
+      const forbiddenErr = new Error('Administrators cannot submit job applications.');
+      forbiddenErr.status = 403;
+      forbiddenErr.name = 'ForbiddenError';
+      return next(forbiddenErr);
+    }
+
+    const { jobId, job_id, jobPostingId, job_posting_id, status } = req.body || {};
+    const effectiveJobId = jobId || job_id || jobPostingId || job_posting_id;
 
     const newApp = await applicationService.createApplication({
-      userId: effectiveUserId,
+      userId: req.user.id,
       jobId: effectiveJobId,
       status: status || 'applied',
     });

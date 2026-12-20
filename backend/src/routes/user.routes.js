@@ -1,5 +1,7 @@
 const express = require('express');
 const userController = require('../controllers/user.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const { requireRole } = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
 
@@ -45,8 +47,8 @@ const router = express.Router();
  *       400:
  *         description: Validation error.
  */
-router.get('/', userController.getUsersView);
-router.post('/', userController.handleCreateUser);
+router.get('/', authMiddleware, userController.getUsersView);
+router.post('/', authMiddleware, requireRole('admin'), userController.handleCreateUser);
 
 /**
  * @openapi
@@ -72,8 +74,8 @@ router.post('/', userController.handleCreateUser);
  *       404:
  *         description: User not found.
  */
-router.get('/:id', userController.getUserDetailView);
-router.post('/:id/delete', userController.handleDeleteUser);
-router.delete('/:id', userController.handleDeleteUser);
+router.get('/:id', authMiddleware, userController.getUserDetailView);
+router.post('/:id/delete', authMiddleware, requireRole('admin'), userController.handleDeleteUser);
+router.delete('/:id', authMiddleware, requireRole('admin'), userController.handleDeleteUser);
 
 module.exports = router;

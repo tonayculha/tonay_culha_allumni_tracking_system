@@ -1,0 +1,103 @@
+name: Backend CI & Container Smoke Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test-and-docker-smoke:
+    name: PostgreSQL Tests & Container Health Smoke Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: alumni_ci_user
+          POSTGRES_PASSWORD: alumni_ci_password
+          POSTGRES_DB: alumni_ci_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U alumni_ci_user -d alumni_ci_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_USER: alumni_ci_user
+      DB_PASSWORD: alumni_ci_password
+      DB_NAME: alumni_ci_db
+      DB_SSL: 'false'
+      JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long
+      ADMIN_EMAIL: tonay@alumni.edu
+      ADMIN_PASSWORD: Admin123!
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies and run backend test suite
+        run: cd backend && npm ci && npm test
+        env:
+          NODE_ENV: test
+
+      - name: Build production backend Docker image
+        run: docker build -t alumni-backend:ci -f backend/Dockerfile backend
+
+      - name: Start backend container and poll /api/health (up to 60s)
+        run: |
+          docker run -d \
+            --name alumni_backend_ci \
+            --network host \
+            -e NODE_ENV=production \
+            -e PORT=3000 \
+            -e HOST=0.0.0.0 \
+            -e DB_HOST=127.0.0.1 \
+            -e DB_PORT=5432 \
+            -e DB_USER=alumni_ci_user \
+            -e DB_PASSWORD=alumni_ci_password \
+            -e DB_NAME=alumni_ci_db \
+            -e DB_SSL=false \
+            -e JWT_SECRET=ci_container_jwt_secret_minimum_32_characters \
+            -e ADMIN_EMAIL=tonay@alumni.edu \
+            -e ADMIN_PASSWORD=Admin123! \
+            alumni-backend:ci
+
+          healthy=0
+          for attempt in $(seq 1 30); do
+            code=$(curl -s -o /tmp/health.json -w "%{http_code}" http://127.0.0.1:3000/api/health || true)
+            if [ "$code" = "200" ]; then
+              echo "Container health check succeeded on attempt ${attempt} (HTTP 200):"
+              cat /tmp/health.json
+              echo ""
+              healthy=1
+              break
+            fi
+            echo "Waiting for /api/health (attempt ${attempt}/30, HTTP ${code})..."
+            sleep 2
+          done
+
+          if [ "$healthy" -ne 1 ]; then
+            echo "ERROR: Container failed to return HTTP 200 on /api/health within 60 seconds."
+            docker logs alumni_backend_ci || true
+            exit 1
+          fi
+
+      - name: Teardown backend container
+        if: always()
+        run: docker rm -f alumni_backend_ci 2>/dev/null || true

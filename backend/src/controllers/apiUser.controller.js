@@ -1,18 +1,11 @@
 const userService = require('../services/user.service');
 
-/**
- * ApiUserController
- * 
- * Dedicated REST API controller for User entity.
- * Directly produces structured JSON envelopes with standard HTTP status codes
- * (200, 201, 400, 404, 409) for programmatic REST API clients and Swagger.
- * 
- * Mapped to: /api/users
- */
+const isCallerAdmin = (req) =>
+  Boolean(req.user && String(req.user.role || '').toLowerCase() === 'admin');
 
 /**
  * GET /api/users
- * Returns array of all users as JSON
+ * Returns array of all users as JSON (requires authentication; password_hash excluded)
  */
 const getUsers = async (req, res, next) => {
   try {
@@ -25,7 +18,7 @@ const getUsers = async (req, res, next) => {
 
 /**
  * GET /api/users/:id
- * Returns single user by UUID or 404
+ * Returns single user by UUID or 404 (requires authentication; password_hash excluded)
  */
 const getUserById = async (req, res, next) => {
   try {
@@ -38,12 +31,18 @@ const getUserById = async (req, res, next) => {
 
 /**
  * POST /api/users
- * Validates payload and creates a new user, returns 201 Created
+ * Validates payload and creates a new user, returns 201 Created.
+ * Non-admin / unauthenticated callers cannot escalate role to 'admin' (403).
  */
 const createUser = async (req, res, next) => {
   try {
     const { name, email, role } = req.body || {};
-    const newUser = await userService.createUser({ name, email, role });
+    const newUser = await userService.createUser({
+      name,
+      email,
+      role,
+      isAdmin: isCallerAdmin(req),
+    });
     return res.status(201).json(newUser);
   } catch (error) {
     next(error);
@@ -57,7 +56,11 @@ const createUser = async (req, res, next) => {
 const updateUser = async (req, res, next) => {
   try {
     const { name, email, role } = req.body || {};
-    const updatedUser = await userService.updateUser(req.params.id, { name, email, role });
+    const updatedUser = await userService.updateUser(
+      req.params.id,
+      { name, email, role },
+      { isAdmin: isCallerAdmin(req) }
+    );
     return res.status(200).json(updatedUser);
   } catch (error) {
     next(error);
@@ -70,7 +73,11 @@ const updateUser = async (req, res, next) => {
  */
 const patchUser = async (req, res, next) => {
   try {
-    const updatedUser = await userService.patchUser(req.params.id, req.body || {});
+    const updatedUser = await userService.patchUser(
+      req.params.id,
+      req.body || {},
+      { isAdmin: isCallerAdmin(req) }
+    );
     return res.status(200).json(updatedUser);
   } catch (error) {
     next(error);

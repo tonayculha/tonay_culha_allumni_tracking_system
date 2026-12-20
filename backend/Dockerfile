@@ -15,8 +15,8 @@ RUN npm ci --omit=dev
 COPY public ./public
 COPY src ./src
 
-# Set proper ownership to standard node user
-RUN chown -R node:node /app
+# Ensure writable logs directory and proper ownership for non-root node user
+RUN mkdir -p /app/logs && chown -R node:node /app
 
 # Run as non-privileged user for container security
 USER node
@@ -29,9 +29,9 @@ ENV NODE_ENV=production \
 # Expose backend port
 EXPOSE 3000
 
-# Container healthcheck
-HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=3 \
-  CMD curl -fsS http://localhost:3000/health || exit 1
+# Container healthcheck probing /api/health
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:${PORT:-3000}/api/health || exit 1
 
 # Start production server
 CMD ["node", "src/server.js"]

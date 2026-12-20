@@ -1,6 +1,8 @@
 const { userModel } = require('../models/user.model');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_ROLES = ['student', 'alumni', 'admin'];
+const ALLOWED_NON_ADMIN_ROLES = ['student', 'alumni'];
 
 class AppError extends Error {
   constructor(message, statusCode, details = null) {
@@ -15,6 +17,13 @@ class ValidationError extends AppError {
   constructor(message, details = null) {
     super(message, 400, details);
     this.name = 'ValidationError';
+  }
+}
+
+class ForbiddenError extends AppError {
+  constructor(message = 'Forbidden: Insufficient permissions.') {
+    super(message, 403);
+    this.name = 'ForbiddenError';
   }
 }
 
@@ -55,6 +64,8 @@ function validateUserData(data, isPartial = false) {
   if (!isPartial || data.role !== undefined) {
     if (typeof data.role !== 'string' || data.role.trim().length === 0) {
       errors.push('Field "role" is required and must be a non-empty string.');
+    } else if (!ALLOWED_ROLES.includes(data.role.trim().toLowerCase())) {
+      errors.push(`Field "role" must be one of: ${ALLOWED_ROLES.join(', ')}.`);
     }
   }
 
@@ -85,12 +96,33 @@ const getUserById = async (id) => {
 };
 
 /**
- * Create a new user
+ * Create a new user with strict role escalation protection.
+ * Non-admin or unauthenticated callers default to 'student' and are forbidden (403) from creating 'admin'.
+ *
  * @param {Object} payload
+ * @param {string} payload.name
+ * @param {string} payload.email
+ * @param {string} [payload.role]
+ * @param {boolean} [payload.isAdmin=false]
  * @returns {Promise<Object>}
  */
-const createUser = async ({ name, email, role }) => {
-  validateUserData({ name, email, role }, false);
+const createUser = async ({ name, email, role, isAdmin = false }) => {
+  const hasExplicitRole = role !== undefined && role !== null && String(role).trim() !== '';
+  const normalizedRole = hasExplicitRole
+    ? (typeof role === 'string' ? role.trim().toLowerCase() : '')
+    : 'student';
+
+  if (!isAdmin && normalizedRole === 'admin') {
+    throw new ForbiddenError('Assigning the "admin" role requires administrator privileges.');
+  }
+
+  if (!isAdmin && hasExplicitRole && !ALLOWED_NON_ADMIN_ROLES.includes(normalizedRole)) {
+    throw new ValidationError('Validation failed for user payload', [
+      'Field "role" must be either "student" or "alumni".',
+    ]);
+  }
+
+  validateUserData({ name, email, role: normalizedRole }, false);
 
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await userModel.findByEmail(normalizedEmail);
@@ -98,22 +130,41 @@ const createUser = async ({ name, email, role }) => {
     throw new ConflictError(`User with email "${normalizedEmail}" already exists.`);
   }
 
-  return await userModel.create({ name, email: normalizedEmail, role });
+  return await userModel.create({ name, email: normalizedEmail, role: normalizedRole });
 };
 
 /**
  * Full update of an existing user (PUT)
  * @param {string} id
  * @param {Object} payload
+ * @param {Object} [options]
+ * @param {boolean} [options.isAdmin=false]
  * @returns {Promise<Object>}
  */
-const updateUser = async (id, { name, email, role }) => {
+const updateUser = async (id, { name, email, role }, { isAdmin = false } = {}) => {
   const existing = await userModel.findById(id);
   if (!existing) {
     throw new NotFoundError(`User with id "${id}" not found.`);
   }
 
-  validateUserData({ name, email, role }, false);
+  const existingRole = String(existing.role || 'student').trim().toLowerCase();
+  let effectiveRole;
+
+  if (role === undefined || role === null || String(role).trim() === '') {
+    if (!isAdmin) {
+      effectiveRole = existingRole;
+    } else {
+      effectiveRole = '';
+    }
+  } else {
+    effectiveRole = typeof role === 'string' ? role.trim().toLowerCase() : '';
+  }
+
+  if (!isAdmin && effectiveRole !== existingRole) {
+    throw new ForbiddenError('Non-admin users cannot change their own role.');
+  }
+
+  validateUserData({ name, email, role: effectiveRole }, false);
 
   const normalizedEmail = email.trim().toLowerCase();
   if (normalizedEmail !== existing.email.toLowerCase()) {
@@ -123,16 +174,18 @@ const updateUser = async (id, { name, email, role }) => {
     }
   }
 
-  return await userModel.update(id, { name, email: normalizedEmail, role });
+  return await userModel.update(id, { name, email: normalizedEmail, role: effectiveRole });
 };
 
 /**
  * Partial update of an existing user (PATCH)
  * @param {string} id
  * @param {Object} fields
+ * @param {Object} [options]
+ * @param {boolean} [options.isAdmin=false]
  * @returns {Promise<Object>}
  */
-const patchUser = async (id, fields) => {
+const patchUser = async (id, fields, { isAdmin = false } = {}) => {
   const existing = await userModel.findById(id);
   if (!existing) {
     throw new NotFoundError(`User with id "${id}" not found.`);
@@ -153,6 +206,15 @@ const patchUser = async (id, fields) => {
 
   if (Object.keys(updateData).length === 0) {
     throw new ValidationError('No valid updatable fields provided.');
+  }
+
+  if (updateData.role !== undefined) {
+    const requestedRole = typeof updateData.role === 'string' ? updateData.role.trim().toLowerCase() : '';
+    const existingRole = String(existing.role || 'student').trim().toLowerCase();
+    if (!isAdmin && requestedRole !== existingRole) {
+      throw new ForbiddenError('Non-admin users cannot change their own role.');
+    }
+    updateData.role = requestedRole;
   }
 
   validateUserData(updateData, true);
@@ -202,6 +264,8 @@ module.exports = {
   deleteUser,
   resetUsers,
   ValidationError,
+  ForbiddenError,
   NotFoundError,
   ConflictError,
+  ALLOWED_ROLES,
 };

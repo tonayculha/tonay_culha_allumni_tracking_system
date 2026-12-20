@@ -10,7 +10,6 @@ router.post('/login', apiAuthController.login);
 router.post('/forgot-password', apiAuthController.forgotPassword);
 router.post('/reset-password', apiAuthController.resetPassword);
 router.post('/logout', apiAuthController.logout);
-router.get('/logout', apiAuthController.logout);
 router.get('/me', optionalAuth, apiAuthController.me);
 router.get('/profile', authMiddleware, apiAuthController.profile);
 

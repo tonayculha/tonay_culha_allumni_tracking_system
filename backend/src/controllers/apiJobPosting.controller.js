@@ -1,14 +1,8 @@
 const { jobPostingService } = require('../services/jobPosting.service');
 
 /**
- * ApiJobPostingController
- * 
- * REST API controller for Job Postings (both direct and user-nested routing).
- */
-
-/**
  * GET /api/jobs
- * List all job postings with optional query filters
+ * List all job postings with optional query filters (public)
  */
 const getJobs = async (req, res, next) => {
   try {
@@ -21,7 +15,7 @@ const getJobs = async (req, res, next) => {
 
 /**
  * GET /api/jobs/:id
- * Retrieve single job posting by UUID
+ * Retrieve single job posting by UUID (public)
  */
 const getJobById = async (req, res, next) => {
   try {
@@ -34,12 +28,14 @@ const getJobById = async (req, res, next) => {
 
 /**
  * POST /api/jobs
- * Direct creation of job posting (requires userId in request body)
+ * Direct creation of job posting.
+ * Derives job owner strictly from req.user.id unless caller is admin.
  */
 const createJob = async (req, res, next) => {
   try {
     const { userId, user_id, title, company, location, description, city } = req.body || {};
-    const effectiveUserId = userId || user_id;
+    const isAdmin = Boolean(req.user && String(req.user.role || '').toLowerCase() === 'admin');
+    const effectiveUserId = isAdmin && (userId || user_id) ? (userId || user_id) : req.user.id;
 
     const job = await jobPostingService.createJobPosting({
       userId: effectiveUserId,
@@ -72,12 +68,12 @@ const getUserJobs = async (req, res, next) => {
 /**
  * POST /api/users/:id/jobs
  * Nested creation of job posting under a user.
- * STRICT BUSINESS RULE: Extract user_id strictly from req.params.id,
- * ignoring any userId passed in req.body.
+ * Ownership (req.params.id === req.user.id || admin) is enforced prior to validation.
+ * Extracts user_id strictly from req.params.id, ignoring any userId passed in req.body.
  */
 const createUserJob = async (req, res, next) => {
   try {
-    const userId = req.params.id; // Strictly from path parameter
+    const userId = req.params.id;
     const { title, company, location, description, city } = req.body || {};
 
     const job = await jobPostingService.createJobPosting({
@@ -109,6 +105,19 @@ const updateJob = async (req, res, next) => {
 };
 
 /**
+ * PATCH /api/jobs/:id
+ * Partial update of existing job posting
+ */
+const patchJob = async (req, res, next) => {
+  try {
+    const updated = await jobPostingService.patchJobPosting(req.params.id, req.body || {});
+    return res.status(200).json(updated);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * DELETE /api/jobs/:id
  * Delete job posting by UUID
  */
@@ -132,5 +141,6 @@ module.exports = {
   getUserJobs,
   createUserJob,
   updateJob,
+  patchJob,
   deleteJob,
 };

@@ -1,5 +1,12 @@
 const express = require('express');
 const apiApplicationController = require('../controllers/apiApplication.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const {
+  requireRole,
+  forbidRoles,
+  requireApplicationOwnerOrAdmin,
+  requireApplicationViewerOrAdmin,
+} = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
 
@@ -57,8 +64,8 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/ConflictErrorResponse'
  */
-router.get('/', apiApplicationController.getApplications);
-router.post('/', apiApplicationController.createApplication);
+router.get('/', authMiddleware, requireRole('admin'), apiApplicationController.getApplications);
+router.post('/', authMiddleware, forbidRoles('admin'), apiApplicationController.createApplication);
 
 /**
  * @openapi
@@ -104,7 +111,7 @@ router.post('/', apiApplicationController.createApplication);
  *       404:
  *         description: Application not found.
  */
-router.get('/:id', apiApplicationController.getApplicationById);
-router.delete('/:id', apiApplicationController.deleteApplication);
+router.get('/:id', authMiddleware, requireApplicationViewerOrAdmin, apiApplicationController.getApplicationById);
+router.delete('/:id', authMiddleware, requireApplicationOwnerOrAdmin, apiApplicationController.deleteApplication);
 
 module.exports = router;

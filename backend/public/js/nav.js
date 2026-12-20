@@ -1,6 +1,7 @@
 /**
  * Alumni Hub — Shared Dynamic Navigation & Keyboard Accessibility Helper
  * Checks current auth/role status via GET /api/auth/me and renders role-appropriate links.
+ * Renders logout strictly as a POST form submit button (never a GET link).
  * Also handles mobile menu drawer toggling and Escape-key dismissal for drawers & modals.
  */
 (function initAlumniHubNav() {
@@ -24,7 +25,7 @@
         { href: '/announcements', label: 'Bulletins' },
         { href: '/profile', label: 'My Profile', aliases: ['/dashboard'] },
         { href: '/admin', label: 'Admin Panel' },
-        { href: '/logout', label: 'Logout' },
+        { action: '/logout', method: 'POST', label: 'Logout' },
       ];
     }
 
@@ -33,7 +34,7 @@
       { href: '/home', label: 'Home' },
       { href: '/jobs', label: 'Jobs' },
       { href: '/profile', label: 'My Profile', aliases: ['/dashboard'] },
-      { href: '/logout', label: 'Logout' },
+      { action: '/logout', method: 'POST', label: 'Logout' },
     ];
   };
 
@@ -47,6 +48,24 @@
     list.innerHTML = '';
     items.forEach((item) => {
       const li = document.createElement('li');
+
+      if (item.method === 'POST' && item.action) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = item.action;
+        form.className = 'nav-logout-form';
+
+        const btn = document.createElement('button');
+        btn.type = 'submit';
+        btn.className = 'nav-link-btn';
+        btn.textContent = item.label;
+
+        form.appendChild(btn);
+        li.appendChild(form);
+        list.appendChild(li);
+        return;
+      }
+
       const a = document.createElement('a');
       a.href = item.href;
       a.textContent = item.label;
@@ -54,7 +73,8 @@
       const isMatch =
         currentPath === item.href ||
         (item.href !== '/' && currentPath.startsWith(`${item.href}/`)) ||
-        (Array.isArray(item.aliases) && item.aliases.some((alias) => currentPath === alias || currentPath.startsWith(`${alias}/`)));
+        (Array.isArray(item.aliases) &&
+          item.aliases.some((alias) => currentPath === alias || currentPath.startsWith(`${alias}/`)));
 
       if (isMatch) {
         a.className = 'active';
@@ -97,7 +117,7 @@
       });
 
       primaryNav.addEventListener('click', (event) => {
-        if (event.target.closest('a') && primaryNav.classList.contains('open')) {
+        if (event.target.closest('a, button') && primaryNav.classList.contains('open')) {
           primaryNav.classList.remove('open');
           toggleBtn.setAttribute('aria-expanded', 'false');
         }

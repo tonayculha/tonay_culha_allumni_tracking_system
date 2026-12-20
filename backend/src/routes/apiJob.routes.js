@@ -1,6 +1,8 @@
 const express = require('express');
 const apiJobPostingController = require('../controllers/apiJobPosting.controller');
 const apiApplicationController = require('../controllers/apiApplication.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const { forbidRoles, requireJobOwnerOrAdmin } = require('../middlewares/roleMiddleware');
 const { validateJobPosting } = require('../middlewares/jobValidation.middleware');
 
 const router = express.Router();
@@ -66,19 +68,8 @@ const router = express.Router();
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/', apiJobPostingController.getJobs);
-router.post('/', validateJobPosting, apiJobPostingController.createJob);
-router.put('/', validateJobPosting, (req, res, next) => {
-  if (req.body && (req.body.id || req.query.id)) {
-    req.params.id = req.body.id || req.query.id;
-    return apiJobPostingController.updateJob(req, res, next);
-  }
-  return res.status(400).json({
-    status: 'error',
-    error: 'Validation failed',
-    message: 'Job ID is required for update.',
-    details: ['Job ID must be specified in the route path (/api/jobs/:id) or payload.'],
-  });
-});
+router.post('/', authMiddleware, validateJobPosting, apiJobPostingController.createJob);
+router.put('/', authMiddleware, requireJobOwnerOrAdmin, validateJobPosting, apiJobPostingController.updateJob);
 
 /**
  * @openapi
@@ -163,8 +154,9 @@ router.put('/', validateJobPosting, (req, res, next) => {
  *         description: Job posting not found.
  */
 router.get('/:id', apiJobPostingController.getJobById);
-router.put('/:id', validateJobPosting, apiJobPostingController.updateJob);
-router.delete('/:id', apiJobPostingController.deleteJob);
+router.put('/:id', authMiddleware, requireJobOwnerOrAdmin, validateJobPosting, apiJobPostingController.updateJob);
+router.patch('/:id', authMiddleware, requireJobOwnerOrAdmin, apiJobPostingController.patchJob);
+router.delete('/:id', authMiddleware, requireJobOwnerOrAdmin, apiJobPostingController.deleteJob);
 
 /**
  * @openapi
@@ -253,7 +245,7 @@ router.delete('/:id', apiJobPostingController.deleteJob);
  *             schema:
  *               $ref: '#/components/schemas/ConflictErrorResponse'
  */
-router.get('/:id/applications', apiApplicationController.getJobApplications);
-router.post('/:id/applications', apiApplicationController.createJobApplication);
+router.get('/:id/applications', authMiddleware, requireJobOwnerOrAdmin, apiApplicationController.getJobApplications);
+router.post('/:id/applications', authMiddleware, forbidRoles('admin'), apiApplicationController.createJobApplication);
 
 module.exports = router;

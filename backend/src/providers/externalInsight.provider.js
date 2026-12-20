@@ -6,7 +6,10 @@ const FALLBACK_CAREER_TIPS = [
   'Keep a running "brag document" of shipped features, bug fixes, and mentorship wins to make performance reviews and resume updates effortless.',
 ];
 
-const DEFAULT_API_URL = 'https://api.adviceslip.com/advice';
+const config = require('../config/env');
+
+const DEFAULT_API_URL = config.insight?.apiUrl || 'https://api.adviceslip.com/advice';
+const DEFAULT_TIMEOUT_MS = config.insight?.timeoutMs || 2500;
 
 /**
  * Returns a deterministic or rotated fallback career tip when offline or in test mode.
@@ -35,7 +38,7 @@ const getFallbackTip = (seedIndex) => {
  * @param {string} [options.endpoint]
  * @returns {Promise<{ tip: string, source: string, live: boolean }>}
  */
-const fetchCareerTip = async ({ timeoutMs = 2500, endpoint = DEFAULT_API_URL } = {}) => {
+const fetchCareerTip = async ({ timeoutMs = DEFAULT_TIMEOUT_MS, endpoint = DEFAULT_API_URL } = {}) => {
   if (process.env.NODE_ENV === 'test' || process.env.EXTERNAL_INSIGHT_DISABLED === 'true') {
     return getFallbackTip(0);
   }

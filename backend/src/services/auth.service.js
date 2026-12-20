@@ -8,6 +8,7 @@ const logger = require('../utils/logger');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_PUBLIC_ROLES = ['student', 'alumni'];
+const MIN_PASSWORD_LENGTH = 8;
 const RESET_TOKEN_TTL_SECONDS = 900; // 15 minutes
 
 const getResetSecret = () => `${config.auth.jwtSecret}:password-reset`;
@@ -46,8 +47,8 @@ const register = async ({ name, email, password, role }) => {
   if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
     errors.push('Field "email" is required and must be a valid email address.');
   }
-  if (typeof password !== 'string' || password.length < 6) {
-    errors.push('Field "password" is required and must be at least 6 characters long.');
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    errors.push(`Field "password" is required and must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
   }
 
   const normalizedRole =
@@ -142,20 +143,6 @@ const login = async ({ email, password }) => {
     role: user.role,
   });
 
-  // Dispatch branded welcome email asynchronously so registration succeeds even if SMTP is offline
-  mailService
-    .sendWelcomeEmail({
-      to: user.email,
-      name: user.name,
-      role: user.role,
-    })
-    .catch((err) => {
-      logger.warn('Welcome email dispatch failed', {
-        email: user.email,
-        error: err.message,
-      });
-    });
-
   return { user, token };
 };
 
@@ -181,10 +168,10 @@ const createPasswordResetToken = (userWithHash) =>
  * Always returns a generic success message to prevent email enumeration.
  * @param {Object} payload
  * @param {string} payload.email
- * @param {string} [payload.baseUrl='http://localhost:3000']
+ * @param {string} [payload.baseUrl]
  * @returns {Promise<{ message: string }>}
  */
-const requestPasswordReset = async ({ email, baseUrl = 'http://localhost:3000' }) => {
+const requestPasswordReset = async ({ email, baseUrl }) => {
   if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
     throw new ValidationError('Validation failed for password reset request', [
       'Field "email" is required and must be a valid email address.',
@@ -196,7 +183,8 @@ const requestPasswordReset = async ({ email, baseUrl = 'http://localhost:3000' }
 
   if (userWithHash) {
     const resetToken = createPasswordResetToken(userWithHash);
-    const cleanBase = String(baseUrl || 'http://localhost:3000').replace(/\/$/, '');
+    const resolvedBase = baseUrl || config.appUrl || 'http://localhost:3000';
+    const cleanBase = String(resolvedBase).replace(/\/$/, '');
     const resetUrl = `${cleanBase}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
     mailService
@@ -231,8 +219,8 @@ const resetPassword = async ({ token, password }) => {
   if (typeof token !== 'string' || token.trim().length === 0) {
     errors.push('Field "token" is required.');
   }
-  if (typeof password !== 'string' || password.length < 6) {
-    errors.push('Field "password" is required and must be at least 6 characters long.');
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    errors.push(`Field "password" is required and must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
   }
   if (errors.length > 0) {
     throw new ValidationError('Validation failed for password reset', errors);
@@ -269,4 +257,5 @@ module.exports = {
   UnauthorizedError,
   ForbiddenError,
   ALLOWED_PUBLIC_ROLES,
+  MIN_PASSWORD_LENGTH,
 };

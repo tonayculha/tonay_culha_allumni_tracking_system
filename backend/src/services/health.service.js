@@ -1,15 +1,16 @@
 const os = require('os');
 const { checkDatabaseHealth } = require('../config/db');
 const config = require('../config/env');
-
-const startTime = Date.now();
+const { hasMailCredentials } = require('../providers/mailtrap.provider');
 
 const getHealthStatus = async () => {
   const uptimeSeconds = Math.floor(process.uptime());
   const dbConnected = await checkDatabaseHealth();
+  const mailConfigured = hasMailCredentials();
+  const insightDisabled = process.env.EXTERNAL_INSIGHT_DISABLED === 'true';
 
   return {
-    status: 'ok',
+    status: dbConnected ? 'ok' : 'degraded',
     service: config.appName,
     environment: config.env,
     uptime: uptimeSeconds,
@@ -22,6 +23,23 @@ const getHealthStatus = async () => {
     },
     database: {
       connected: dbConnected,
+    },
+    checks: {
+      database: {
+        connected: dbConnected,
+        status: dbConnected ? 'up' : 'down',
+      },
+      mail: {
+        configured: mailConfigured,
+        host: config.mail.host,
+        port: config.mail.port,
+        status: mailConfigured ? 'configured' : 'mock_fallback',
+      },
+      insight: {
+        configured: true,
+        provider: 'adviceslip.com',
+        status: insightDisabled ? 'fallback_only' : 'ready',
+      },
     },
   };
 };

@@ -72,8 +72,8 @@ describe('Milestone 2: Mailtrap Service -> Provider & Admin Test Mail', () => {
     });
 
     const adminLoginRes = await request('POST', '/api/auth/login', {
-      email: process.env.ADMIN_SEED_EMAIL || 'tonay@alumni.edu',
-      password: process.env.ADMIN_SEED_PASSWORD || 'Admin123!',
+      email: process.env.ADMIN_EMAIL || process.env.ADMIN_SEED_EMAIL || 'tonay@alumni.edu',
+      password: process.env.ADMIN_PASSWORD || process.env.ADMIN_SEED_PASSWORD || 'Admin123!',
     });
     assert.strictEqual(adminLoginRes.status, 200);
     adminToken = adminLoginRes.json.token;
@@ -97,8 +97,12 @@ describe('Milestone 2: Mailtrap Service -> Provider & Admin Test Mail', () => {
   });
 
   describe('Provider & Service Layer (mailtrap.provider -> mail.service)', () => {
-    it('mailtrap.provider.isSmtpConfigured() returns false in NODE_ENV=test', () => {
+    it('mailtrap.provider.isSmtpConfigured() returns false in NODE_ENV=test and enforces 5s SMTP timeouts', () => {
       assert.strictEqual(mailtrapProvider.isSmtpConfigured(), false);
+      const transportOpts = mailtrapProvider.getTransportOptions();
+      assert.strictEqual(transportOpts.connectionTimeout, 5000);
+      assert.strictEqual(transportOpts.greetingTimeout, 5000);
+      assert.strictEqual(transportOpts.socketTimeout, 5000);
     });
 
     it('mailtrap.provider.sendMail() returns a mocked result without external network calls', async () => {

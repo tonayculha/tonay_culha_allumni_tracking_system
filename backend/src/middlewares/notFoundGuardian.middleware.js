@@ -1,24 +1,11 @@
 /**
  * notFoundGuardian.middleware.js
- * 
+ *
  * Task 4 & Task 7: 404 Guardian & Generic 404 Page Middleware
- * 
+ *
  * Captures any unmapped or non-existent routes across the Express application
  * and returns an HTTP 404 Not Found response containing an explicit reason.
- * 
- * - For JSON/API requests (matching /api/*, req.xhr, or accepting JSON):
- *   Preserves REST semantics and returns structured JSON:
- *   {
- *     "status": "error",
- *     "error": "Not Found",
- *     "reason": "The requested resource or endpoint '<method> <path>' does not exist on this server.",
- *     "path": "<path>",
- *     "method": "<method>"
- *   }
- * 
- * - For browser/HTML requests:
- *   Renders the clean, user-friendly 404 page (views/404.html / public/404.html) with HTTP status 404,
- *   navigation buttons ("Go Back to Home/Jobs"), and a 5-second automatic countdown redirect.
+ * Escapes request path/method before interpolating into HTML to prevent reflected XSS.
  */
 
 const fs = require('fs');
@@ -31,11 +18,25 @@ const public404Path = path.resolve(__dirname, '../../public/404.html');
 let cached404Template = null;
 
 /**
- * Load and hydrate the 404 HTML view with dynamic request reason
- * @param {string} reason
+ * Escapes HTML special characters to eliminate reflected XSS in 404 pages.
+ * @param {unknown} value
  * @returns {string}
  */
-function get404Html(reason) {
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Load and hydrate the 404 HTML view with HTML-escaped request reason
+ * @param {string} safeHtmlReason
+ * @returns {string}
+ */
+function get404Html(safeHtmlReason) {
   if (!cached404Template) {
     if (fs.existsSync(view404Path)) {
       cached404Template = fs.readFileSync(view404Path, 'utf8');
@@ -47,7 +48,7 @@ function get404Html(reason) {
   if (cached404Template) {
     return cached404Template.replace(
       /<!-- REASON_PLACEHOLDER -->[\s\S]*?(?=<\/div>)/,
-      reason
+      () => safeHtmlReason
     );
   }
 
@@ -64,7 +65,7 @@ function get404Html(reason) {
   <main style="text-align: center; padding-top: 5rem; max-width: 600px; margin: 0 auto;">
     <h1 style="font-size: 4rem; color: #ef4444;">404</h1>
     <h2>Page Not Found (404) &bull; Route Not Found</h2>
-    <p style="color: #64748b; margin: 1rem 0 2rem;">${reason}</p>
+    <p style="color: #64748b; margin: 1rem 0 2rem;">${safeHtmlReason}</p>
     <div style="display: flex; gap: 1rem; justify-content: center;">
       <a href="/home" class="btn btn-primary" style="text-decoration: none; padding: 0.6rem 1.25rem; background: #2563eb; color: #fff;">Go Back to Home</a>
       <a href="/jobs" class="btn btn-secondary" style="text-decoration: none; padding: 0.6rem 1.25rem; background: #f1f5f9; color: #334155;">Browse Jobs</a>
@@ -76,7 +77,7 @@ function get404Html(reason) {
 
 /**
  * 404 Guardian Middleware
- * 
+ *
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next
@@ -85,6 +86,7 @@ function notFoundGuardian(req, res, next) {
   const method = req.method || 'GET';
   const reqPath = req.originalUrl || req.url || '/';
   const reason = `The requested resource or endpoint '${method} ${reqPath}' does not exist on this server.`;
+  const safeHtmlReason = `The requested resource or endpoint '${escapeHtml(method)} ${escapeHtml(reqPath)}' does not exist on this server.`;
 
   // Task 6: Persist 404 guardian catch to logs/error.log asynchronously
   appendErrorLog({
@@ -113,9 +115,11 @@ function notFoundGuardian(req, res, next) {
     });
   }
 
-  // Browser / HTML client request: render generic 404 page
+  // Browser / HTML client request: render generic 404 page with escaped path
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  return res.status(404).send(get404Html(reason));
+  return res.status(404).send(get404Html(safeHtmlReason));
 }
+
+notFoundGuardian.escapeHtml = escapeHtml;
 
 module.exports = notFoundGuardian;

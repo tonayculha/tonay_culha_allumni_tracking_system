@@ -72,7 +72,8 @@ const getUserDetailView = async (req, res, next) => {
 const handleCreateUser = async (req, res, next) => {
   try {
     const { name, email, role } = req.body || {};
-    const newUser = await userService.createUser({ name, email, role });
+    const isAdmin = Boolean(req.user && String(req.user.role || '').toLowerCase() === 'admin');
+    const newUser = await userService.createUser({ name, email, role, isAdmin });
 
     // Standard HTML form submission redirect
     const isFormSubmit = req.headers['content-type']?.includes('application/x-www-form-urlencoded');

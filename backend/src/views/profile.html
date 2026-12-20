@@ -30,7 +30,7 @@
           <li><a href="/home">Home</a></li>
           <li><a href="/jobs">Jobs</a></li>
           <li><a href="/profile" class="active" aria-current="page">My Profile</a></li>
-          <li><a href="/logout">Logout</a></li>
+          <li><form method="POST" action="/logout" class="nav-logout-form"><button type="submit" class="nav-link-btn">Logout</button></form></li>
         </ul>
       </nav>
     </div>
@@ -53,7 +53,9 @@
       <div class="btn-group">
         <a href="/jobs" class="btn btn-primary">Browse Jobs</a>
         <a id="btn-admin-shortcut" href="/admin" class="btn btn-secondary" style="display: none;">Admin Panel</a>
-        <a href="/logout" class="btn btn-ghost">Logout</a>
+        <form method="POST" action="/logout" style="display: inline-flex; margin: 0;">
+          <button type="submit" class="btn btn-ghost">Logout</button>
+        </form>
       </div>
     </section>
 

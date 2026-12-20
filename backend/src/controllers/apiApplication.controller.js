@@ -1,14 +1,8 @@
 const { applicationService } = require('../services/application.service');
 
 /**
- * ApiApplicationController
- * 
- * REST API controller for Applications (both direct and nested routing).
- */
-
-/**
  * GET /api/applications
- * List all job applications
+ * List all job applications (admin only)
  */
 const getApplications = async (req, res, next) => {
   try {
@@ -21,11 +15,11 @@ const getApplications = async (req, res, next) => {
 
 /**
  * GET /api/applications/:id
- * Retrieve single application by UUID
+ * Retrieve single application by UUID (owner, job author, or admin)
  */
 const getApplicationById = async (req, res, next) => {
   try {
-    const application = await applicationService.getApplicationById(req.params.id);
+    const application = req.application || (await applicationService.getApplicationById(req.params.id));
     return res.status(200).json(application);
   } catch (error) {
     next(error);
@@ -34,13 +28,21 @@ const getApplicationById = async (req, res, next) => {
 
 /**
  * POST /api/applications
- * Direct creation of job application (requires userId and jobId in request body)
+ * Direct creation of job application.
+ * Strictly ignores req.body.userId and derives applicant from req.user.id.
+ * Administrators are forbidden (403) from applying.
  */
 const createApplication = async (req, res, next) => {
   try {
+    if (!req.user || String(req.user.role || '').toLowerCase() === 'admin') {
+      return res.status(403).json({
+        status: 'error',
+        error: 'Forbidden',
+        message: 'Administrators cannot submit job applications.',
+      });
+    }
+
     const {
-      userId,
-      user_id,
       jobId,
       job_id,
       jobPostingId,
@@ -48,11 +50,10 @@ const createApplication = async (req, res, next) => {
       status,
     } = req.body || {};
 
-    const effectiveUserId = userId || user_id;
     const effectiveJobId = jobId || job_id || jobPostingId || job_posting_id;
 
     const application = await applicationService.createApplication({
-      userId: effectiveUserId,
+      userId: req.user.id,
       jobId: effectiveJobId,
       status,
     });
@@ -70,7 +71,7 @@ const createApplication = async (req, res, next) => {
 
 /**
  * GET /api/jobs/:id/applications
- * Nested route: Retrieve all applications submitted for job :id
+ * Nested route: Retrieve all applications submitted for job :id (job author or admin)
  */
 const getJobApplications = async (req, res, next) => {
   try {
@@ -84,19 +85,24 @@ const getJobApplications = async (req, res, next) => {
 
 /**
  * POST /api/jobs/:id/applications
- * Nested route: Apply to job :id with userId in request body.
- * STRICT BUSINESS RULE: Verify both job and user exist. If user already applied,
- * catch unique constraint violation and return HTTP 409 Conflict:
- * { error: 'Conflict', message: 'User has already applied for this job posting' }
+ * Nested route: Apply to job :id as the authenticated non-admin user (req.user.id).
+ * Strictly ignores req.body.userId and blocks admin (403).
  */
 const createJobApplication = async (req, res, next) => {
   try {
-    const jobId = req.params.id; // Strictly from URL path parameter
-    const { userId, user_id, status } = req.body || {};
-    const effectiveUserId = userId || user_id;
+    if (!req.user || String(req.user.role || '').toLowerCase() === 'admin') {
+      return res.status(403).json({
+        status: 'error',
+        error: 'Forbidden',
+        message: 'Administrators cannot submit job applications.',
+      });
+    }
+
+    const jobId = req.params.id;
+    const { status } = req.body || {};
 
     const application = await applicationService.createApplication({
-      userId: effectiveUserId,
+      userId: req.user.id,
       jobId,
       status,
     });
@@ -114,11 +120,11 @@ const createJobApplication = async (req, res, next) => {
 
 /**
  * GET /api/users/:id/applications
- * Nested route: Retrieve all applications submitted by candidate user :id
+ * Nested route: Retrieve all applications submitted by candidate user :id (owner or admin)
  */
 const getUserApplications = async (req, res, next) => {
   try {
-    const userId = req.params.id; // From URL path parameter
+    const userId = req.params.id;
     const applications = await applicationService.getApplicationsByUserId(userId);
     return res.status(200).json(applications);
   } catch (error) {
@@ -128,7 +134,7 @@ const getUserApplications = async (req, res, next) => {
 
 /**
  * DELETE /api/applications/:id
- * Delete application by UUID
+ * Delete application by UUID (applicant owner or admin)
  */
 const deleteApplication = async (req, res, next) => {
   try {

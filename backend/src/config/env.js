@@ -21,6 +21,7 @@ const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   host: process.env.HOST || '0.0.0.0',
   appName: process.env.APP_NAME || 'Alumni Tracking System',
+  appUrl: process.env.APP_URL || '',
   auth: {
     jwtSecret: process.env.JWT_SECRET || 'alumni_hub_dev_jwt_secret_change_in_prod',
     jwtExpiresInSeconds: parseInt(process.env.JWT_EXPIRES_IN_SECONDS || '86400', 10),
@@ -47,6 +48,11 @@ const config = {
     user: process.env.MAIL_USER || '',
     pass: process.env.MAIL_PASS || '',
     from: process.env.MAIL_FROM || 'Alumni Hub <no-reply@alumnihub.edu>',
+  },
+  insight: {
+    apiUrl: process.env.EXTERNAL_INSIGHT_API_URL || 'https://api.adviceslip.com/advice',
+    timeoutMs: parseInt(process.env.EXTERNAL_INSIGHT_TIMEOUT_MS || '2500', 10),
+    disabled: process.env.EXTERNAL_INSIGHT_DISABLED === 'true',
   },
 };
 

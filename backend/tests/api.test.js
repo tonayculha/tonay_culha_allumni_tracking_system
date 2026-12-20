@@ -16,10 +16,44 @@ const { userModel, UserModel } = require('../src/models/user.model');
 const { resetAnnouncements } = require('../src/services/announcement.service');
 const { announcementModel, AnnouncementModel } = require('../src/models/announcement.model');
 const { jobPostingFactory } = require('../src/db/factories/jobPostingFactory');
+const { signJwt } = require('../src/utils/auth');
 
 describe('Alumni Tracking System API Test Suite', () => {
   let server;
   const baseUrl = 'http://127.0.0.1:3001';
+
+  const adminToken = signJwt({
+    sub: '11111111-1111-4111-a111-111111111111',
+    email: 'ada.lovelace@alumni.edu',
+    name: 'Ada Lovelace',
+    role: 'admin',
+  });
+  const turingToken = signJwt({
+    sub: '22222222-2222-4222-a222-222222222222',
+    email: 'alan.turing@alumni.edu',
+    name: 'Alan Turing',
+    role: 'alumni',
+  });
+  const hopperToken = signJwt({
+    sub: '33333333-3333-4333-a333-333333333333',
+    email: 'grace.hopper@alumni.edu',
+    name: 'Grace Hopper',
+    role: 'alumni',
+  });
+  const studentToken = signJwt({
+    sub: '44444444-4444-4444-a444-444444444444',
+    email: 'margaret.hamilton@alumni.edu',
+    name: 'Margaret Hamilton',
+    role: 'student',
+  });
+
+  const adminAuth = { Authorization: `Bearer ${adminToken}` };
+  const turingAuth = { Authorization: `Bearer ${turingToken}` };
+  const hopperAuth = { Authorization: `Bearer ${hopperToken}` };
+  const studentAuth = { Authorization: `Bearer ${studentToken}` };
+
+  const adminCookie = { Cookie: `alumni_token=${adminToken}` };
+  const hopperCookie = { Cookie: `alumni_token=${hopperToken}` };
 
   before(async () => {
     await runMigrations();
@@ -83,19 +117,19 @@ describe('Alumni Tracking System API Test Suite', () => {
   // ==========================================
   // Week 1 & 2 Parity Tests
   // ==========================================
-  describe('Health Check Endpoints (Legacy Root)', () => {
-    test('GET / returns 200 with status ok and uptime', async () => {
-      const res = await request('/');
-      assert.strictEqual(res.statusCode, 200);
-      assert.match(res.headers['content-type'], /json/);
+  describe('Health Check Endpoints & Default HTML Root', () => {
+    test('GET / returns 200 HTML homepage by default (even with Accept: */* like curl -i)', async () => {
+      const resWildcard = await request('/', { Accept: '*/*' });
+      assert.strictEqual(resWildcard.statusCode, 200);
+      assert.match(resWildcard.headers['content-type'], /text\/html/);
+      assert.match(resWildcard.body, /<title>Alumni Tracking System \| Home<\/title>/);
 
-      const data = res.json();
-      assert.strictEqual(data.status, 'ok');
-      assert.strictEqual(typeof data.uptime, 'number');
-      assert.ok(data.timestamp);
+      const resDefault = await request('/');
+      assert.strictEqual(resDefault.statusCode, 200);
+      assert.match(resDefault.headers['content-type'], /text\/html/);
     });
 
-    test('GET /health returns 200 with status ok and uptime', async () => {
+    test('GET /health returns 200 with status ok, uptime, and checks', async () => {
       const res = await request('/health');
       assert.strictEqual(res.statusCode, 200);
       assert.match(res.headers['content-type'], /json/);
@@ -103,6 +137,8 @@ describe('Alumni Tracking System API Test Suite', () => {
       const data = res.json();
       assert.strictEqual(data.status, 'ok');
       assert.strictEqual(typeof data.uptime, 'number');
+      assert.ok(data.checks);
+      assert.strictEqual(data.checks.database.connected, true);
     });
   });
 
@@ -235,7 +271,7 @@ describe('Alumni Tracking System API Test Suite', () => {
   // Week 3 Requirements: /api prefix endpoints
   // ==========================================
   describe('Week 3: Health Check Endpoint (/api/health)', () => {
-    test('GET /api/health returns 200 with status, timestamp, and uptime', async () => {
+    test('GET /api/health returns 200 with status, timestamp, uptime, and structured checks', async () => {
       const res = await request('/api/health');
       assert.strictEqual(res.statusCode, 200);
       assert.match(res.headers['content-type'], /json/);
@@ -246,6 +282,37 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.ok(data.timestamp, 'timestamp must be present');
       assert.ok(data.service, 'service name must be present');
       assert.ok(data.system, 'system diagnostics must be present');
+      assert.strictEqual(data.database.connected, true);
+      assert.ok(data.checks, 'checks object must be present');
+      assert.strictEqual(data.checks.database.connected, true);
+      assert.strictEqual(typeof data.checks.mail.configured, 'boolean');
+      assert.ok(data.checks.mail.host);
+      assert.strictEqual(data.checks.mail.port, 2525);
+      assert.ok(data.checks.mail.status);
+      assert.strictEqual(data.checks.insight.configured, true);
+      assert.strictEqual(data.checks.insight.provider, 'adviceslip.com');
+    });
+
+    test('GET /api/health returns HTTP 503 whenever database.connected is false', async () => {
+      const healthService = require('../src/services/health.service');
+      const origGetHealthStatus = healthService.getHealthStatus;
+      healthService.getHealthStatus = async () => ({
+        status: 'degraded',
+        database: { connected: false },
+        checks: {
+          database: { connected: false, status: 'down' },
+          mail: { configured: false, host: 'sandbox.smtp.mailtrap.io', port: 2525, status: 'mock_fallback' },
+          insight: { configured: true, provider: 'adviceslip.com', status: 'ready' },
+        },
+      });
+
+      try {
+        const res = await request('/api/health');
+        assert.strictEqual(res.statusCode, 503);
+        assert.strictEqual(res.json().database.connected, false);
+      } finally {
+        healthService.getHealthStatus = origGetHealthStatus;
+      }
     });
   });
 
@@ -303,8 +370,8 @@ describe('Alumni Tracking System API Test Suite', () => {
       await resetUsers();
     });
 
-    test('GET /api/users returns initial seed users (at least 3-4 users)', async () => {
-      const res = await request('/api/users');
+    test('GET /api/users returns initial seed users (at least 3-4 users) when authenticated and excludes password_hash', async () => {
+      const res = await request('/api/users', adminAuth);
       assert.strictEqual(res.statusCode, 200);
       assert.match(res.headers['content-type'], /json/);
 
@@ -318,6 +385,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         assert.ok(user.email, 'User must have an email');
         assert.ok(user.role, 'User must have a role');
         assert.ok(user.createdAt, 'User must have a createdAt timestamp');
+        assert.strictEqual(user.password_hash, undefined, 'password_hash must never be returned');
       }
     });
 
@@ -325,7 +393,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const newUserPayload = {
         name: 'Grace Hopper Clone',
         email: 'grace.clone@alumni.edu',
-        role: 'faculty',
+        role: 'alumni',
       };
 
       const res = await apiRequest('POST', '/api/users', newUserPayload);
@@ -342,12 +410,12 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.ok(created.createdAt);
 
       // Verify the user is now in the array
-      const listRes = await request('/api/users');
+      const listRes = await request('/api/users', adminAuth);
       const allUsers = listRes.json();
       assert.ok(allUsers.some((u) => u.id === created.id));
     });
 
-    test('POST /api/users returns 400 for invalid/missing fields', async () => {
+    test('POST /api/users returns 400 for invalid/missing fields and defaults omitted role to student', async () => {
       // Missing name
       let res = await apiRequest('POST', '/api/users', { email: 'bad@alumni.edu', role: 'student' });
       assert.strictEqual(res.statusCode, 400);
@@ -356,9 +424,14 @@ describe('Alumni Tracking System API Test Suite', () => {
       res = await apiRequest('POST', '/api/users', { name: 'Bad Email', email: 'not-an-email', role: 'student' });
       assert.strictEqual(res.statusCode, 400);
 
-      // Missing role
-      res = await apiRequest('POST', '/api/users', { name: 'No Role', email: 'norole@alumni.edu' });
+      // Invalid role value
+      res = await apiRequest('POST', '/api/users', { name: 'Bad Role', email: 'badrole@alumni.edu', role: 'superadmin' });
       assert.strictEqual(res.statusCode, 400);
+
+      // Omitted role defaults safely to non-admin 'student'
+      res = await apiRequest('POST', '/api/users', { name: 'Default Role User', email: 'norole@alumni.edu' });
+      assert.strictEqual(res.statusCode, 201);
+      assert.strictEqual(res.json().role, 'student');
     });
 
     test('POST /api/users returns 409 Conflict when creating with an already registered email', async () => {
@@ -376,17 +449,18 @@ describe('Alumni Tracking System API Test Suite', () => {
 
     test('GET /api/users/:id returns 200 with matching user', async () => {
       const seedId = '11111111-1111-4111-a111-111111111111';
-      const res = await request(`/api/users/${seedId}`);
+      const res = await request(`/api/users/${seedId}`, adminAuth);
       assert.strictEqual(res.statusCode, 200);
 
       const user = res.json();
       assert.strictEqual(user.id, seedId);
       assert.strictEqual(user.name, 'Ada Lovelace');
       assert.strictEqual(user.email, 'ada.lovelace@alumni.edu');
+      assert.strictEqual(user.password_hash, undefined);
     });
 
     test('GET /api/users/:id returns 404 for unknown user ID', async () => {
-      const res = await request('/api/users/99999999-9999-9999-9999-999999999999');
+      const res = await request('/api/users/99999999-9999-9999-9999-999999999999', adminAuth);
       assert.strictEqual(res.statusCode, 404);
       const data = res.json();
       assert.strictEqual(data.status, 'error');
@@ -398,10 +472,10 @@ describe('Alumni Tracking System API Test Suite', () => {
       const updatePayload = {
         name: 'Alan Mathison Turing',
         email: 'alan.turing.updated@alumni.edu',
-        role: 'faculty',
+        role: 'alumni',
       };
 
-      const res = await apiRequest('PUT', `/api/users/${seedId}`, updatePayload);
+      const res = await apiRequest('PUT', `/api/users/${seedId}`, updatePayload, adminAuth);
       assert.strictEqual(res.statusCode, 200);
 
       const updated = res.json();
@@ -412,7 +486,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.ok(updated.updatedAt);
 
       // Verify persistence in subsequent GET
-      const getRes = await request(`/api/users/${seedId}`);
+      const getRes = await request(`/api/users/${seedId}`, adminAuth);
       assert.strictEqual(getRes.json().name, updatePayload.name);
     });
 
@@ -421,37 +495,37 @@ describe('Alumni Tracking System API Test Suite', () => {
         name: 'Ghost User',
         email: 'ghost@alumni.edu',
         role: 'student',
-      });
+      }, adminAuth);
       assert.strictEqual(res.statusCode, 404);
     });
 
     test('PATCH /api/users/:id partially updates user and returns 200', async () => {
       const seedId = '33333333-3333-4333-a333-333333333333';
       const res = await apiRequest('PATCH', `/api/users/${seedId}`, {
-        role: 'lead-researcher',
-      });
+        role: 'student',
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 200);
       const user = res.json();
       assert.strictEqual(user.id, seedId);
-      assert.strictEqual(user.role, 'lead-researcher');
+      assert.strictEqual(user.role, 'student');
       assert.strictEqual(user.name, 'Grace Hopper'); // unchanged
 
       // Verify persistence
-      const getRes = await request(`/api/users/${seedId}`);
-      assert.strictEqual(getRes.json().role, 'lead-researcher');
+      const getRes = await request(`/api/users/${seedId}`, adminAuth);
+      assert.strictEqual(getRes.json().role, 'student');
     });
 
     test('PATCH /api/users/:id returns 404 for non-existent ID', async () => {
       const res = await apiRequest('PATCH', '/api/users/99999999-9999-9999-9999-999999999999', {
         role: 'student',
-      });
+      }, adminAuth);
       assert.strictEqual(res.statusCode, 404);
     });
 
     test('DELETE /api/users/:id removes user from store and returns 200', async () => {
       const seedId = '44444444-4444-4444-a444-444444444444';
-      const res = await apiRequest('DELETE', `/api/users/${seedId}`);
+      const res = await apiRequest('DELETE', `/api/users/${seedId}`, null, adminAuth);
       assert.strictEqual(res.statusCode, 200);
 
       const data = res.json();
@@ -459,28 +533,28 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.strictEqual(data.id, seedId);
 
       // Verify subsequent GET returns 404
-      const getRes = await request(`/api/users/${seedId}`);
+      const getRes = await request(`/api/users/${seedId}`, adminAuth);
       assert.strictEqual(getRes.statusCode, 404);
 
       // Verify user count decreased in list
-      const listRes = await request('/api/users');
+      const listRes = await request('/api/users', adminAuth);
       const allUsers = listRes.json();
       assert.ok(!allUsers.some((u) => u.id === seedId));
     });
 
     test('DELETE /api/users/:id returns 404 when deleting non-existent ID', async () => {
-      const res = await apiRequest('DELETE', '/api/users/99999999-9999-9999-9999-999999999999');
+      const res = await apiRequest('DELETE', '/api/users/99999999-9999-9999-9999-999999999999', null, adminAuth);
       assert.strictEqual(res.statusCode, 404);
     });
 
     test('In-memory store ensures immutability against external mutation', async () => {
-      const res = await request('/api/users');
+      const res = await request('/api/users', adminAuth);
       const users = res.json();
       // Attempt to tamper with returned object directly
       users[0].name = 'Hacked Name In Memory';
 
       // Re-fetch to ensure internal store was not mutated
-      const reFetch = await request(`/api/users/${users[0].id}`);
+      const reFetch = await request(`/api/users/${users[0].id}`, adminAuth);
       assert.notStrictEqual(reFetch.json().name, 'Hacked Name In Memory');
     });
   });
@@ -494,7 +568,7 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('GET /users returns 200 with semantic HTML page and pre-hydrated users', async () => {
-      const res = await request('/users');
+      const res = await request('/users', adminCookie);
       assert.strictEqual(res.statusCode, 200);
       assert.match(res.headers['content-type'], /html/);
       assert.match(res.body, /<title>Alumni Tracking System \| Users<\/title>/);
@@ -507,16 +581,17 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('POST /users with urlencoded form submission creates user and redirects (302)', async () => {
-      const formPayload = 'name=Katherine+Johnson&email=katherine%40alumni.edu&role=faculty';
+      const formPayload = 'name=Katherine+Johnson&email=katherine%40alumni.edu&role=alumni';
       const res = await apiRequest('POST', '/users', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
       assert.match(res.headers.location, /\/users\?status=created/);
 
       // Verify user was persisted
-      const listRes = await request('/api/users');
+      const listRes = await request('/api/users', adminAuth);
       const users = listRes.json();
       assert.ok(users.some((u) => u.email === 'katherine@alumni.edu'));
     });
@@ -525,6 +600,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const formPayload = 'name=A&email=invalid-email&role=student';
       const res = await apiRequest('POST', '/users', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -533,13 +609,13 @@ describe('Alumni Tracking System API Test Suite', () => {
 
     test('GET /users/:id with HTML accept header redirects to view query (302)', async () => {
       const seedId = '11111111-1111-4111-a111-111111111111';
-      const res = await request(`/users/${seedId}`, { Accept: 'text/html' });
+      const res = await request(`/users/${seedId}`, { Accept: 'text/html', ...adminCookie });
       assert.strictEqual(res.statusCode, 302);
       assert.match(res.headers.location, new RegExp(`/users\\?view=${seedId}`));
     });
 
     test('GET /users/:id with non-existent ID returns 404', async () => {
-      const res = await request('/users/99999999-9999-9999-9999-999999999999');
+      const res = await request('/users/99999999-9999-9999-9999-999999999999', adminCookie);
       assert.strictEqual(res.statusCode, 404);
     });
 
@@ -547,13 +623,14 @@ describe('Alumni Tracking System API Test Suite', () => {
       const seedId = '33333333-3333-4333-a333-333333333333';
       const res = await apiRequest('POST', `/users/${seedId}/delete`, '', {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
       assert.match(res.headers.location, /\/users\?status=deleted/);
 
       // Verify user is deleted
-      const checkRes = await request(`/api/users/${seedId}`);
+      const checkRes = await request(`/api/users/${seedId}`, adminAuth);
       assert.strictEqual(checkRes.statusCode, 404);
     });
   });
@@ -774,7 +851,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         priority: 'urgent',
       };
 
-      const res = await apiRequest('POST', '/api/announcements', payload);
+      const res = await apiRequest('POST', '/api/announcements', payload, adminAuth);
       assert.strictEqual(res.statusCode, 201);
       assert.match(res.headers['content-type'], /json/);
 
@@ -798,7 +875,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         content: 'Valid content long enough',
         category: 'career',
         author: 'Admin',
-      });
+      }, adminAuth);
       assert.strictEqual(res.statusCode, 400);
 
       // Invalid category
@@ -807,7 +884,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         content: 'Valid content long enough',
         category: 'invalid-category',
         author: 'Admin',
-      });
+      }, adminAuth);
       assert.strictEqual(res.statusCode, 400);
 
       // Invalid priority
@@ -817,7 +894,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         category: 'social',
         author: 'Admin',
         priority: 'super-urgent',
-      });
+      }, adminAuth);
       assert.strictEqual(res.statusCode, 400);
     });
 
@@ -849,7 +926,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         priority: 'urgent',
       };
 
-      const res = await apiRequest('PUT', `/api/announcements/${seedId}`, payload);
+      const res = await apiRequest('PUT', `/api/announcements/${seedId}`, payload, adminAuth);
       assert.strictEqual(res.statusCode, 200);
 
       const updated = res.json();
@@ -868,7 +945,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         content: 'Ghost details long enough',
         category: 'social',
         author: 'Ghost Author',
-      });
+      }, adminAuth);
       assert.strictEqual(res.statusCode, 404);
     });
 
@@ -876,7 +953,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const seedId = 'c3333333-3333-4333-a333-333333333333';
       const res = await apiRequest('PATCH', `/api/announcements/${seedId}`, {
         priority: 'urgent',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 200);
       const item = res.json();
@@ -891,13 +968,13 @@ describe('Alumni Tracking System API Test Suite', () => {
     test('PATCH /api/announcements/:id returns 404 for non-existent ID', async () => {
       const res = await apiRequest('PATCH', '/api/announcements/99999999-9999-9999-9999-999999999999', {
         priority: 'urgent',
-      });
+      }, adminAuth);
       assert.strictEqual(res.statusCode, 404);
     });
 
     test('DELETE /api/announcements/:id removes announcement and returns 200', async () => {
       const seedId = 'c3333333-3333-4333-a333-333333333333';
-      const res = await apiRequest('DELETE', `/api/announcements/${seedId}`);
+      const res = await apiRequest('DELETE', `/api/announcements/${seedId}`, null, adminAuth);
       assert.strictEqual(res.statusCode, 200);
 
       const data = res.json();
@@ -910,7 +987,7 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('DELETE /api/announcements/:id returns 404 when deleting non-existent ID', async () => {
-      const res = await apiRequest('DELETE', '/api/announcements/99999999-9999-9999-9999-999999999999');
+      const res = await apiRequest('DELETE', '/api/announcements/99999999-9999-9999-9999-999999999999', null, adminAuth);
       assert.strictEqual(res.statusCode, 404);
     });
   });
@@ -939,6 +1016,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const formPayload = 'title=Campus+Hackathon+2026&content=Annual+48-hour+innovation+hackathon+with+cash+prizes.&category=academic&author=Hackathon+Club&priority=urgent';
       const res = await apiRequest('POST', '/announcements', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -954,6 +1032,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const formPayload = 'title=Hi&content=Short&category=invalid&author=A';
       const res = await apiRequest('POST', '/announcements', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -976,6 +1055,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const seedId = 'b2222222-2222-4222-a222-222222222222';
       const res = await apiRequest('POST', `/announcements/${seedId}/delete`, '', {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -1006,7 +1086,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         company: 'Ada Research Labs',
         location: 'London, UK / Remote',
         description: 'Lead research in advanced computing paradigms.',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 201);
       const data = res.json();
@@ -1017,12 +1097,12 @@ describe('Alumni Tracking System API Test Suite', () => {
       createdJobId = data.id;
     });
 
-    test('POST /api/users/:id/jobs returns 404 for non-existent user ID', async () => {
+    test('POST /api/users/:id/jobs returns 404 for non-existent user ID (when admin)', async () => {
       const nonExistentId = '99999999-9999-9999-9999-999999999999';
       const res = await apiRequest('POST', `/api/users/${nonExistentId}/jobs`, {
         title: 'Ghost Engineer',
         company: 'Phantom Corp',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 404);
     });
@@ -1031,20 +1111,20 @@ describe('Alumni Tracking System API Test Suite', () => {
       const res = await apiRequest('POST', `/api/users/${seedUserId}/jobs`, {
         title: '',
         company: 'Missing Title Inc.',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
     });
 
     test('GET /api/users/:id/jobs returns list of jobs authored by user', async () => {
-      const res = await request(`/api/users/${seedUserId}/jobs`);
+      const res = await request(`/api/users/${seedUserId}/jobs`, adminAuth);
       assert.strictEqual(res.statusCode, 200);
       const jobs = res.json();
       assert.ok(Array.isArray(jobs));
       assert.ok(jobs.some((j) => j.id === createdJobId && j.userId === seedUserId));
     });
 
-    test('GET /api/jobs returns all job postings', async () => {
+    test('GET /api/jobs returns all job postings (public)', async () => {
       const res = await request('/api/jobs');
       assert.strictEqual(res.statusCode, 200);
       const jobs = res.json();
@@ -1052,7 +1132,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.ok(jobs.some((j) => j.id === createdJobId));
     });
 
-    test('GET /api/jobs/:id returns single job posting details', async () => {
+    test('GET /api/jobs/:id returns single job posting details (public)', async () => {
       const res = await request(`/api/jobs/${createdJobId}`);
       assert.strictEqual(res.statusCode, 200);
       const job = res.json();
@@ -1065,7 +1145,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         title: 'Principal Software Architect',
         company: 'Ada Research Labs',
         location: 'Oxford, UK',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 200);
       const job = res.json();
@@ -1089,22 +1169,22 @@ describe('Alumni Tracking System API Test Suite', () => {
     let applicationId;
 
     before(async () => {
-      // Create a test job posting for applications testing
+      // Create a test job posting for applications testing as Alan Turing (authorUserId)
       const jobRes = await apiRequest('POST', `/api/users/${authorUserId}/jobs`, {
         title: 'Apollo Systems Lead Engineer',
         company: 'NASA / MIT Instrumentation Lab',
         location: 'Cambridge, MA',
         description: 'Flight computer software development.',
-      });
+      }, turingAuth);
       assert.strictEqual(jobRes.statusCode, 201);
       jobId = jobRes.json().id;
     });
 
-    test('POST /api/jobs/:id/applications creates an application successfully', async () => {
+    test('POST /api/jobs/:id/applications creates an application deriving applicant strictly from req.user.id', async () => {
       const res = await apiRequest('POST', `/api/jobs/${jobId}/applications`, {
-        userId: candidateUserId,
+        userId: authorUserId, // Spoofed body userId must be ignored in favor of authenticated candidate
         status: 'applied',
-      });
+      }, studentAuth);
 
       assert.strictEqual(res.statusCode, 201);
       const app = res.json();
@@ -1117,9 +1197,8 @@ describe('Alumni Tracking System API Test Suite', () => {
 
     test('POST /api/jobs/:id/applications returns 409 Conflict on duplicate application', async () => {
       const res = await apiRequest('POST', `/api/jobs/${jobId}/applications`, {
-        userId: candidateUserId, // Same candidate for same job
         status: 'applied',
-      });
+      }, studentAuth);
 
       assert.strictEqual(res.statusCode, 409);
       const errorData = res.json();
@@ -1127,10 +1206,15 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.strictEqual(errorData.message, 'User has already applied for this job posting');
     });
 
-    test('POST /api/jobs/:id/applications returns 404 for non-existent candidate user', async () => {
-      const nonExistentId = '99999999-9999-9999-9999-999999999999';
-      const res = await apiRequest('POST', `/api/jobs/${jobId}/applications`, {
-        userId: nonExistentId,
+    test('POST /api/jobs/:id/applications returns 404 when authenticated token user does not exist in DB', async () => {
+      const ghostToken = signJwt({
+        sub: '99999999-9999-4999-a999-999999999999',
+        email: 'ghost@alumni.edu',
+        name: 'Ghost Candidate',
+        role: 'student',
+      });
+      const res = await apiRequest('POST', `/api/jobs/${jobId}/applications`, {}, {
+        Authorization: `Bearer ${ghostToken}`,
       });
 
       assert.strictEqual(res.statusCode, 404);
@@ -1138,31 +1222,29 @@ describe('Alumni Tracking System API Test Suite', () => {
 
     test('POST /api/jobs/:id/applications returns 404 for non-existent job posting', async () => {
       const nonExistentJobId = '99999999-9999-9999-9999-999999999999';
-      const res = await apiRequest('POST', `/api/jobs/${nonExistentJobId}/applications`, {
-        userId: candidateUserId,
-      });
+      const res = await apiRequest('POST', `/api/jobs/${nonExistentJobId}/applications`, {}, studentAuth);
 
       assert.strictEqual(res.statusCode, 404);
     });
 
-    test('GET /api/jobs/:id/applications lists all applications submitted for that job', async () => {
-      const res = await request(`/api/jobs/${jobId}/applications`);
+    test('GET /api/jobs/:id/applications lists all applications submitted for that job (job owner or admin)', async () => {
+      const res = await request(`/api/jobs/${jobId}/applications`, turingAuth);
       assert.strictEqual(res.statusCode, 200);
       const apps = res.json();
       assert.ok(Array.isArray(apps));
       assert.ok(apps.some((a) => a.id === applicationId && a.userId === candidateUserId));
     });
 
-    test('GET /api/users/:id/applications lists all applications submitted by candidate', async () => {
-      const res = await request(`/api/users/${candidateUserId}/applications`);
+    test('GET /api/users/:id/applications lists all applications submitted by candidate (self or admin)', async () => {
+      const res = await request(`/api/users/${candidateUserId}/applications`, studentAuth);
       assert.strictEqual(res.statusCode, 200);
       const apps = res.json();
       assert.ok(Array.isArray(apps));
       assert.ok(apps.some((a) => a.id === applicationId && a.jobPostingId === jobId));
     });
 
-    test('GET /api/applications returns all applications in the system', async () => {
-      const res = await request('/api/applications');
+    test('GET /api/applications returns all applications in the system (admin)', async () => {
+      const res = await request('/api/applications', adminAuth);
       assert.strictEqual(res.statusCode, 200);
       const apps = res.json();
       assert.ok(Array.isArray(apps));
@@ -1170,8 +1252,8 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('DELETE /api/jobs/:id cascades and deletes all associated applications', async () => {
-      // Delete the job posting
-      const delJobRes = await apiRequest('DELETE', `/api/jobs/${jobId}`);
+      // Delete the job posting as job author
+      const delJobRes = await apiRequest('DELETE', `/api/jobs/${jobId}`, null, turingAuth);
       assert.strictEqual(delJobRes.statusCode, 200);
 
       // Verify job is gone
@@ -1179,7 +1261,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.strictEqual(checkJobRes.statusCode, 404);
 
       // Verify cascaded deletion of application
-      const checkAppRes = await request(`/api/applications/${applicationId}`);
+      const checkAppRes = await request(`/api/applications/${applicationId}`, adminAuth);
       assert.strictEqual(checkAppRes.statusCode, 404);
     });
 
@@ -1191,7 +1273,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       // At least the 4 seed jobs from factory
       assert.ok(jobs.length >= 4);
 
-      const turingJobsRes = await request(`/api/users/${authorUserId}/jobs`);
+      const turingJobsRes = await request(`/api/users/${authorUserId}/jobs`, turingAuth);
       assert.strictEqual(turingJobsRes.statusCode, 200);
       const turingJobs = turingJobsRes.json();
       assert.ok(Array.isArray(turingJobs));
@@ -1207,28 +1289,32 @@ describe('Alumni Tracking System API Test Suite', () => {
       });
       assert.strictEqual(tempUserRes.statusCode, 201);
       const tempUserId = tempUserRes.json().id;
+      const tempUserToken = signJwt({
+        sub: tempUserId,
+        email: 'cascade.test@alumni.edu',
+        name: 'Cascade Test User',
+        role: 'alumni',
+      });
 
       // 2. Post a job under this user
       const tempJobRes = await apiRequest('POST', `/api/users/${tempUserId}/jobs`, {
         title: 'Cascade Systems Engineer',
         company: 'Cascade Corp',
-      });
+      }, { Authorization: `Bearer ${tempUserToken}` });
       assert.strictEqual(tempJobRes.statusCode, 201);
       const tempJobId = tempJobRes.json().id;
 
       // 3. Create an application for this job by candidateUserId
-      const tempAppRes = await apiRequest('POST', `/api/jobs/${tempJobId}/applications`, {
-        userId: candidateUserId,
-      });
+      const tempAppRes = await apiRequest('POST', `/api/jobs/${tempJobId}/applications`, {}, studentAuth);
       assert.strictEqual(tempAppRes.statusCode, 201);
       const tempAppId = tempAppRes.json().id;
 
-      // 4. Delete the author user
-      const delUserRes = await apiRequest('DELETE', `/api/users/${tempUserId}`);
+      // 4. Delete the author user (admin only)
+      const delUserRes = await apiRequest('DELETE', `/api/users/${tempUserId}`, null, adminAuth);
       assert.strictEqual(delUserRes.statusCode, 200);
 
       // 5. Verify user is gone
-      const checkUser = await request(`/api/users/${tempUserId}`);
+      const checkUser = await request(`/api/users/${tempUserId}`, adminAuth);
       assert.strictEqual(checkUser.statusCode, 404);
 
       // 6. Verify job posting was cascade deleted
@@ -1236,7 +1322,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.strictEqual(checkJob.statusCode, 404);
 
       // 7. Verify application was cascade deleted
-      const checkApp = await request(`/api/applications/${tempAppId}`);
+      const checkApp = await request(`/api/applications/${tempAppId}`, adminAuth);
       assert.strictEqual(checkApp.statusCode, 404);
     });
   });
@@ -1267,6 +1353,7 @@ describe('Alumni Tracking System API Test Suite', () => {
 
       const res = await apiRequest('POST', '/jobs', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -1282,6 +1369,7 @@ describe('Alumni Tracking System API Test Suite', () => {
 
       const res = await apiRequest('POST', '/jobs', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -1312,12 +1400,13 @@ describe('Alumni Tracking System API Test Suite', () => {
       const createRes = await apiRequest('POST', `/api/users/${seedUserId}/jobs`, {
         title: 'Delete Me Job',
         company: 'Ephemeral Co',
-      });
+      }, adminAuth);
       assert.strictEqual(createRes.statusCode, 201);
       const toDeleteId = createRes.json().id;
 
       const res = await apiRequest('POST', `/jobs/${toDeleteId}/delete`, '', {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -1344,7 +1433,7 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('GET /applications returns 200 with semantic HTML page and pre-hydrated applications', async () => {
-      const res = await request('/applications');
+      const res = await request('/applications', hopperCookie);
       assert.strictEqual(res.statusCode, 200);
       assert.match(res.headers['content-type'], /text\/html/);
       assert.match(res.body, /Candidate Applications &amp; Tracking|Candidate Applications/);
@@ -1352,15 +1441,16 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('POST /applications with form submission creates application and redirects (302)', async () => {
-      // Use candidate Grace Hopper on a job
+      // Use candidate Grace Hopper (authenticated via hopperCookie) on a job
       const formPayload = new URLSearchParams({
-        userId: candidateUserId,
+        userId: '11111111-1111-4111-a111-111111111111', // ignored in favor of req.user.id
         jobId: targetJobId,
         status: 'applied',
       }).toString();
 
       const res = await apiRequest('POST', '/applications', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...hopperCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -1370,12 +1460,12 @@ describe('Alumni Tracking System API Test Suite', () => {
     test('POST /applications with duplicate submission redirects with Conflict error (302)', async () => {
       // Attempt duplicate application for same candidate & job
       const formPayload = new URLSearchParams({
-        userId: candidateUserId,
         jobId: targetJobId,
       }).toString();
 
       const res = await apiRequest('POST', '/applications', formPayload, {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...hopperCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -1384,13 +1474,14 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('GET /applications/:id with HTML accept header redirects to view query (302)', async () => {
-      const appsListRes = await request('/api/applications');
+      const appsListRes = await request('/api/applications', adminAuth);
       const apps = appsListRes.json();
       assert.ok(apps.length > 0);
       const targetAppId = apps[0].id;
 
       const res = await request(`/applications/${targetAppId}`, {
         Accept: 'text/html',
+        ...adminCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
@@ -1398,26 +1489,27 @@ describe('Alumni Tracking System API Test Suite', () => {
     });
 
     test('GET /applications/:id with non-existent ID returns 404', async () => {
-      const res = await request('/applications/99999999-9999-9999-9999-999999999999');
+      const res = await request('/applications/99999999-9999-9999-9999-999999999999', adminCookie);
       assert.strictEqual(res.statusCode, 404);
     });
 
     test('POST /applications/:id/delete with form action deletes application and redirects (302)', async () => {
       // Find an existing application to delete
-      const appsListRes = await request('/api/applications');
+      const appsListRes = await request('/api/applications', adminAuth);
       const apps = appsListRes.json();
       const appToDelete = apps.find(a => a.userId === candidateUserId && a.jobPostingId === targetJobId);
       assert.ok(appToDelete);
 
       const res = await apiRequest('POST', `/applications/${appToDelete.id}/delete`, '', {
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...hopperCookie,
       });
 
       assert.strictEqual(res.statusCode, 302);
       assert.match(res.headers.location, /\/applications\?status=deleted/);
 
       // Verify deletion
-      const checkRes = await request(`/api/applications/${appToDelete.id}`);
+      const checkRes = await request(`/api/applications/${appToDelete.id}`, adminAuth);
       assert.strictEqual(checkRes.statusCode, 404);
     });
   });
@@ -1433,7 +1525,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const res = await apiRequest('POST', '/api/jobs', {
         userId: validUserId,
         company: 'Stripe',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
@@ -1447,7 +1539,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         userId: validUserId,
         title: '   ',
         company: 'Stripe',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
@@ -1460,7 +1552,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         userId: validUserId,
         title: 12345,
         company: 'Stripe',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
@@ -1474,7 +1566,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         userId: validUserId,
         title: longTitle,
         company: 'Stripe',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
@@ -1490,7 +1582,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         company: 'Stripe Global',
         city: 'San Francisco',
         description: 'Lead engineering operations.',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 201);
       const data = res.json();
@@ -1504,7 +1596,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const res = await apiRequest('POST', '/api/jobs', {
         userId: validUserId,
         title: 'Backend Engineer',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
@@ -1517,7 +1609,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         userId: validUserId,
         title: 'Backend Engineer',
         company: '   ',
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
@@ -1530,7 +1622,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         userId: validUserId,
         title: 'Backend Engineer',
         company: true,
-      });
+      }, adminAuth);
 
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
@@ -1545,7 +1637,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         title: 'Cloud Architect',
         company: 'Google Cloud',
         city: 99999,
-      });
+      }, adminAuth);
       assert.strictEqual(invalidRes.statusCode, 400);
       const invalidData = invalidRes.json();
       assert.ok(invalidData.details.some((d) => d.includes('city') && d.includes('must be a string')));
@@ -1556,7 +1648,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         title: 'Cloud Architect',
         company: 'Google Cloud',
         city: 'Zurich, Switzerland',
-      });
+      }, adminAuth);
       assert.strictEqual(validRes.statusCode, 201);
       assert.strictEqual(validRes.json().city, 'Zurich, Switzerland');
     });
@@ -1568,7 +1660,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         title: 'Staff Engineer',
         company: 'Meta',
         description: { invalid: 'object' },
-      });
+      }, adminAuth);
       assert.strictEqual(invalidRes.statusCode, 400);
       const invalidData = invalidRes.json();
       assert.ok(invalidData.details.some((d) => d.includes('description') && d.includes('must be a string')));
@@ -1579,13 +1671,13 @@ describe('Alumni Tracking System API Test Suite', () => {
         title: 'Staff Engineer',
         company: 'Meta',
         description: 'Distributed cache systems and compilers.',
-      });
+      }, adminAuth);
       assert.strictEqual(validRes.statusCode, 201);
       assert.strictEqual(validRes.json().description, 'Distributed cache systems and compilers.');
     });
 
-    test('POST /api/jobs gracefully handles empty JSON body ({}) with 400 instead of 500', async () => {
-      const res = await apiRequest('POST', '/api/jobs', {});
+    test('POST /api/jobs gracefully handles empty JSON body ({}) with 400 instead of 500 when authenticated', async () => {
+      const res = await apiRequest('POST', '/api/jobs', {}, adminAuth);
       assert.strictEqual(res.statusCode, 400);
       const data = res.json();
       assert.strictEqual(data.error, 'Validation failed');
@@ -1610,7 +1702,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       // 1. Missing title on update
       const resMissingTitle = await apiRequest('PUT', `/api/jobs/${createdJobId}`, {
         company: 'Updated Corp',
-      });
+      }, adminAuth);
       assert.strictEqual(resMissingTitle.statusCode, 400);
       assert.strictEqual(resMissingTitle.json().error, 'Validation failed');
 
@@ -1618,7 +1710,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       const resOver120 = await apiRequest('PUT', `/api/jobs/${createdJobId}`, {
         title: 'Z'.repeat(125),
         company: 'Updated Corp',
-      });
+      }, adminAuth);
       assert.strictEqual(resOver120.statusCode, 400);
 
       // 3. Invalid city type on update
@@ -1626,7 +1718,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         title: 'Updated Title',
         company: 'Updated Corp',
         city: false,
-      });
+      }, adminAuth);
       assert.strictEqual(resInvalidCity.statusCode, 400);
 
       // 4. Valid update succeeds
@@ -1635,7 +1727,7 @@ describe('Alumni Tracking System API Test Suite', () => {
         company: 'Updated Corp',
         city: 'New York, NY',
         description: 'New role scope.',
-      });
+      }, adminAuth);
       assert.strictEqual(resValidUpdate.statusCode, 200);
       const updated = resValidUpdate.json();
       assert.strictEqual(updated.title, 'Principal Lead Engineer');
@@ -1876,7 +1968,7 @@ describe('Alumni Tracking System API Test Suite', () => {
       }
     });
 
-    test('errorGuardian hides stack trace when NODE_ENV is "production"', () => {
+    test('errorGuardian hides err.message and stack trace in JSON and HTML when NODE_ENV is "production"', () => {
       const prevEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
 
@@ -1894,16 +1986,44 @@ describe('Alumni Tracking System API Test Suite', () => {
         },
       };
 
+      let htmlResult = null;
+      const mockHtmlReq = {
+        method: 'GET',
+        originalUrl: '/secure-html-fail',
+        headers: { accept: 'text/html' },
+        accepts: (t) => t === 'html',
+      };
+      const mockHtmlRes = {
+        setHeader: () => {},
+        status: (code) => {
+          assert.strictEqual(code, 500);
+          return {
+            send: (html) => {
+              htmlResult = html;
+              return html;
+            },
+          };
+        },
+      };
+
       const originalConsoleError = console.error;
       console.error = () => {};
 
       try {
-        const errorWithStack = new Error('Secret system failure');
+        const errorWithStack = new Error('Secret database password <script>alert(1)</script>');
         errorGuardian(errorWithStack, mockReq, mockRes, () => {});
 
-        assert.ok(jsonResult);
-        assert.strictEqual(jsonResult.reason, 'Secret system failure');
-        assert.strictEqual(jsonResult.stack, undefined, 'Stack trace must be hidden in production');
+        assert.deepStrictEqual(jsonResult, {
+          status: 'error',
+          error: 'internal error',
+        });
+        assert.strictEqual(jsonResult.reason, undefined, 'err.message must be hidden in production JSON');
+        assert.strictEqual(jsonResult.stack, undefined, 'Stack trace must be hidden in production JSON');
+
+        errorGuardian(errorWithStack, mockHtmlReq, mockHtmlRes, () => {});
+        assert.ok(htmlResult);
+        assert.ok(!htmlResult.includes('Secret database password'), 'err.message must be hidden in production HTML');
+        assert.ok(!htmlResult.includes('<script>alert(1)</script>'), 'XSS payload must never appear unescaped');
       } finally {
         process.env.NODE_ENV = prevEnv;
         console.error = originalConsoleError;
@@ -2220,6 +2340,199 @@ describe('Alumni Tracking System API Test Suite', () => {
       assert.strictEqual(body.data.category, 'Career & Resume Insight');
       assert.strictEqual(body.data.live, false);
       assert.ok(typeof body.data.tip === 'string' && body.data.tip.length > 0);
+    });
+  });
+
+  /* =========================================================================
+   * Pre-Flight Audit Security & RBAC Regression Suite
+   * ========================================================================= */
+  describe('Security Audit Regression Suite (Auth Order, RBAC, XSS, Logout)', () => {
+    const adminId = '11111111-1111-4111-a111-111111111111';
+    const turingId = '22222222-2222-4222-a222-222222222222';
+    const hopperId = '33333333-3333-4333-a333-333333333333';
+    const studentId = '44444444-4444-4444-a444-444444444444';
+
+    before(async () => {
+      await resetUsers();
+      await resetAnnouncements();
+      await jobPostingFactory.seed();
+    });
+
+    test('POST /api/users/1/jobs and POST /api/jobs with {} and NO token return 401 (NOT 400)', async () => {
+      const nestedRes = await apiRequest('POST', '/api/users/1/jobs', {});
+      assert.strictEqual(nestedRes.statusCode, 401);
+
+      const directRes = await apiRequest('POST', '/api/jobs', {});
+      assert.strictEqual(directRes.statusCode, 401);
+    });
+
+    test('GET /api/users and GET /api/users/:id without token return 401', async () => {
+      const listRes = await request('/api/users');
+      assert.strictEqual(listRes.statusCode, 401);
+
+      const detailRes = await request(`/api/users/${adminId}`);
+      assert.strictEqual(detailRes.statusCode, 401);
+    });
+
+    test('POST /api/users blocks role escalation to admin (403) for unauthenticated and non-admin callers', async () => {
+      const guestEscalate = await apiRequest('POST', '/api/users', {
+        name: 'Guest Escalate',
+        email: 'guest.escalate@alumni.edu',
+        role: 'admin',
+      });
+      assert.strictEqual(guestEscalate.statusCode, 403);
+
+      const studentEscalate = await apiRequest('POST', '/api/users', {
+        name: 'Student Escalate',
+        email: 'student.escalate@alumni.edu',
+        role: 'admin',
+      }, studentAuth);
+      assert.strictEqual(studentEscalate.statusCode, 403);
+    });
+
+    test('Non-admin PATCH/PUT/DELETE /api/users/:otherId or self-role escalation or POST /api/users/:otherId/jobs return 403', async () => {
+      const patchOther = await apiRequest('PATCH', `/api/users/${hopperId}`, { name: 'Tampered' }, studentAuth);
+      assert.strictEqual(patchOther.statusCode, 403);
+
+      const putOther = await apiRequest('PUT', `/api/users/${hopperId}`, {
+        name: 'Tampered',
+        email: 'grace.hopper@alumni.edu',
+        role: 'alumni',
+      }, studentAuth);
+      assert.strictEqual(putOther.statusCode, 403);
+
+      const deleteOther = await apiRequest('DELETE', `/api/users/${hopperId}`, null, studentAuth);
+      assert.strictEqual(deleteOther.statusCode, 403);
+
+      const deleteSelf = await apiRequest('DELETE', `/api/users/${studentId}`, null, studentAuth);
+      assert.strictEqual(deleteSelf.statusCode, 403);
+
+      const selfRoleChange = await apiRequest('PATCH', `/api/users/${studentId}`, { role: 'admin' }, studentAuth);
+      assert.strictEqual(selfRoleChange.statusCode, 403);
+
+      const postJobForOther = await apiRequest('POST', `/api/users/${hopperId}/jobs`, {
+        title: 'Spoofed Posting',
+        company: 'Spoof Corp',
+      }, studentAuth);
+      assert.strictEqual(postJobForOther.statusCode, 403);
+    });
+
+    test('Non-owner non-admin cannot PUT/PATCH/DELETE another user job posting (403) and POST /api/jobs derives owner from req.user.id', async () => {
+      const createRes = await apiRequest('POST', '/api/jobs', {
+        userId: hopperId, // Spoofed userId should be ignored for non-admin Turing
+        title: 'Turing Owned Role',
+        company: 'Bletchley Labs',
+      }, turingAuth);
+      assert.strictEqual(createRes.statusCode, 201);
+      const turingJob = createRes.json();
+      assert.strictEqual(turingJob.userId, turingId);
+
+      const putByOther = await apiRequest('PUT', `/api/jobs/${turingJob.id}`, {
+        title: 'Hijacked Role',
+        company: 'Evil Corp',
+      }, hopperAuth);
+      assert.strictEqual(putByOther.statusCode, 403);
+
+      const patchByOther = await apiRequest('PATCH', `/api/jobs/${turingJob.id}`, {
+        title: 'Hijacked Role',
+      }, hopperAuth);
+      assert.strictEqual(patchByOther.statusCode, 403);
+
+      const delByOther = await apiRequest('DELETE', `/api/jobs/${turingJob.id}`, null, hopperAuth);
+      assert.strictEqual(delByOther.statusCode, 403);
+    });
+
+    test('POST /api/jobs/:id/applications and POST /api/applications ignore body userId, block admin (403), and enforce ownership on GET/DELETE', async () => {
+      const jobRes = await apiRequest('POST', '/api/jobs', {
+        title: 'Application RBAC Target Job',
+        company: 'RBAC Systems',
+      }, turingAuth);
+      assert.strictEqual(jobRes.statusCode, 201);
+      const targetJob = jobRes.json();
+
+      // Unauthenticated -> 401
+      const unauthApply = await apiRequest('POST', `/api/jobs/${targetJob.id}/applications`, {});
+      assert.strictEqual(unauthApply.statusCode, 401);
+
+      // Admin blocked -> 403
+      const adminNestedApply = await apiRequest('POST', `/api/jobs/${targetJob.id}/applications`, {
+        userId: studentId,
+      }, adminAuth);
+      assert.strictEqual(adminNestedApply.statusCode, 403);
+
+      const adminDirectApply = await apiRequest('POST', '/api/applications', {
+        jobId: targetJob.id,
+        userId: studentId,
+      }, adminAuth);
+      assert.strictEqual(adminDirectApply.statusCode, 403);
+
+      // Student applies with spoofed userId -> body userId ignored, studentId recorded
+      const studentApply = await apiRequest('POST', `/api/jobs/${targetJob.id}/applications`, {
+        userId: hopperId,
+      }, studentAuth);
+      assert.strictEqual(studentApply.statusCode, 201);
+      const createdApp = studentApply.json();
+      assert.strictEqual(createdApp.userId, studentId);
+
+      // Unrelated user (Hopper) cannot view all apps, student's apps, Turing's job apps, or delete student's app -> 403
+      assert.strictEqual((await request('/api/applications', hopperAuth)).statusCode, 403);
+      assert.strictEqual((await request(`/api/users/${studentId}/applications`, hopperAuth)).statusCode, 403);
+      assert.strictEqual((await request(`/api/jobs/${targetJob.id}/applications`, hopperAuth)).statusCode, 403);
+      assert.strictEqual((await request(`/api/applications/${createdApp.id}`, hopperAuth)).statusCode, 403);
+      assert.strictEqual((await apiRequest('DELETE', `/api/applications/${createdApp.id}`, null, hopperAuth)).statusCode, 403);
+    });
+
+    test('Mutating /api/announcements endpoints require admin (401 unauthenticated, 403 non-admin)', async () => {
+      const payload = {
+        title: 'Unauthorized Bulletin',
+        content: 'Attempted announcement injection.',
+        category: 'academic',
+        author: 'Intruder',
+        priority: 'normal',
+      };
+      assert.strictEqual((await apiRequest('POST', '/api/announcements', payload)).statusCode, 401);
+      assert.strictEqual((await apiRequest('POST', '/api/announcements', payload, studentAuth)).statusCode, 403);
+      assert.strictEqual(
+        (await apiRequest('DELETE', '/api/announcements/a1111111-1111-4111-a111-111111111111', null, studentAuth)).statusCode,
+        403
+      );
+    });
+
+    test('404 HTML page escapes reflected XSS payloads in reqPath', async () => {
+      const xssRes = await new Promise((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: '127.0.0.1',
+            port: 3001,
+            method: 'GET',
+            path: '/<script>alert("xss")</script>',
+            headers: { Accept: 'text/html' },
+          },
+          (res) => {
+            let body = '';
+            res.on('data', (chunk) => { body += chunk; });
+            res.on('end', () => resolve({ statusCode: res.statusCode, headers: res.headers, body }));
+          }
+        );
+        req.on('error', reject);
+        req.end();
+      });
+
+      assert.strictEqual(xssRes.statusCode, 404);
+      assert.match(xssRes.headers['content-type'], /text\/html/);
+      assert.ok(!xssRes.body.includes('<script>alert("xss")</script>'));
+      assert.ok(xssRes.body.includes('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;'));
+    });
+
+    test('GET /logout returns 404 and POST /logout clears auth cookie and redirects', async () => {
+      const getLogout = await request('/logout', { Accept: 'text/html' });
+      assert.strictEqual(getLogout.statusCode, 404);
+
+      const postLogout = await apiRequest('POST', '/logout', '', {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      });
+      assert.strictEqual(postLogout.statusCode, 302);
+      assert.match(postLogout.headers.location, /^\/login/);
     });
   });
 });

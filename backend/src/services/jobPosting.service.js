@@ -169,6 +169,29 @@ class JobPostingService {
   }
 
   /**
+   * Partial update of existing job posting (PATCH)
+   * @param {string} id
+   * @param {Object} data
+   * @returns {Promise<Object>}
+   */
+  async patchJobPosting(id, data = {}) {
+    await this.getJobPostingById(id);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new ValidationError('Validation failed for job posting payload', [
+        'Invalid payload format. Request body must be a valid JSON object.',
+      ]);
+    }
+    const allowedKeys = ['title', 'company', 'city', 'location', 'description'];
+    const hasField = allowedKeys.some((k) => data[k] !== undefined);
+    if (!hasField) {
+      throw new ValidationError('Validation failed for job posting payload', [
+        'At least one updatable field (title, company, city, location, description) is required.',
+      ]);
+    }
+    return this.updateJobPosting(id, data);
+  }
+
+  /**
    * Delete job posting by UUID
    * @param {string} id
    * @returns {Promise<boolean>}

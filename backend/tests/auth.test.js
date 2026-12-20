@@ -18,6 +18,7 @@ const TEST_EMAILS = [
   'alumni.form@alumni.edu',
   'sneaky@alumni.edu',
   'short@alumni.edu',
+  'min8@alumni.edu',
   'login.test@alumni.edu',
   'rbac.student@alumni.edu',
 ];
@@ -156,13 +157,20 @@ describe('Milestone 1: Authentication & RBAC', () => {
       assert.strictEqual(res.status, 403);
     });
 
-    it('rejects short password with 400 Validation Error', async () => {
+    it('rejects short password (< 8 chars) with 400 Validation Error and accepts 8+ chars', async () => {
       const res = await request('POST', '/api/auth/register', {
         name: 'Short Pass',
         email: 'short@alumni.edu',
-        password: '123',
+        password: '1234567',
       });
       assert.strictEqual(res.status, 400);
+
+      const okRes = await request('POST', '/api/auth/register', {
+        name: 'Eight Char Pass',
+        email: 'min8@alumni.edu',
+        password: '12345678',
+      });
+      assert.strictEqual(okRes.status, 201);
     });
 
     it('POST /register form submission creates alumni user, sets cookie, and redirects to /home', async () => {
@@ -176,7 +184,8 @@ describe('Milestone 1: Authentication & RBAC', () => {
   });
 
   describe('POST /api/auth/login & Logout', () => {
-    it('logs in with valid credentials, returns JWT and sets httpOnly cookie', async () => {
+    it('logs in with valid credentials, returns JWT, sets httpOnly cookie, and does NOT trigger welcome email', async () => {
+      const mailService = require('../src/services/mail.service');
       const loginEmail = 'login.test@alumni.edu';
       await query('DELETE FROM users WHERE LOWER(email) = $1', [loginEmail]);
       const regRes = await request('POST', '/api/auth/register', {
@@ -186,17 +195,52 @@ describe('Milestone 1: Authentication & RBAC', () => {
       });
       assert.strictEqual(regRes.status, 201);
 
-      const res = await request('POST', '/api/auth/login', {
-        email: loginEmail,
+      let welcomeCallsDuringLogin = 0;
+      const origSendWelcome = mailService.sendWelcomeEmail;
+      mailService.sendWelcomeEmail = async (...args) => {
+        welcomeCallsDuringLogin += 1;
+        return origSendWelcome(...args);
+      };
+
+      try {
+        const res = await request('POST', '/api/auth/login', {
+          email: loginEmail,
+          password: 'password123',
+        });
+
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.json.status, 'success');
+        assert.ok(res.json.token);
+        assert.strictEqual(res.json.user.email, loginEmail);
+        assert.strictEqual(welcomeCallsDuringLogin, 0, 'login() must never send a welcome email');
+        const setCookie = res.headers['set-cookie'] || [];
+        assert.ok(setCookie.some((c) => c.startsWith('alumni_token=') && c.includes('HttpOnly')));
+      } finally {
+        mailService.sendWelcomeEmail = origSendWelcome;
+      }
+    });
+
+    it('POST /api/login alias authenticates and GET /api/me enforces authMiddleware (401 guest, 200 user without password_hash)', async () => {
+      const unauthMe = await request('GET', '/api/me');
+      assert.strictEqual(unauthMe.status, 401);
+
+      const loginRes = await request('POST', '/api/login', {
+        email: 'login.test@alumni.edu',
         password: 'password123',
       });
+      assert.strictEqual(loginRes.status, 200);
+      assert.ok(loginRes.json.token);
 
-      assert.strictEqual(res.status, 200);
-      assert.strictEqual(res.json.status, 'success');
-      assert.ok(res.json.token);
-      assert.strictEqual(res.json.user.email, loginEmail);
-      const setCookie = res.headers['set-cookie'] || [];
-      assert.ok(setCookie.some((c) => c.startsWith('alumni_token=') && c.includes('HttpOnly')));
+      const meRes = await request('GET', '/api/me', null, {
+        Authorization: `Bearer ${loginRes.json.token}`,
+      });
+      assert.strictEqual(meRes.status, 200);
+      assert.strictEqual(meRes.json.email, 'login.test@alumni.edu');
+      assert.strictEqual(meRes.json.role, 'student');
+      assert.ok(meRes.json.id);
+      assert.ok(meRes.json.name);
+      assert.strictEqual(meRes.json.password_hash, undefined);
+      assert.strictEqual(meRes.json.passwordHash, undefined);
     });
 
     it('rejects invalid password with 401 Unauthorized', async () => {
@@ -207,7 +251,19 @@ describe('Milestone 1: Authentication & RBAC', () => {
       assert.strictEqual(res.status, 401);
     });
 
-    it('POST /api/auth/logout clears the httpOnly cookie', async () => {
+    it('enforces POST-only logout (GET /logout and GET /api/auth/logout return 404; POST /logout and POST /api/auth/logout clear cookie)', async () => {
+      const getLogoutView = await request('GET', '/logout', null, { Accept: 'text/html' });
+      assert.strictEqual(getLogoutView.status, 404);
+
+      const getApiLogout = await request('GET', '/api/auth/logout');
+      assert.strictEqual(getApiLogout.status, 404);
+
+      const postMvcLogout = await request('POST', '/logout');
+      assert.strictEqual(postMvcLogout.status, 302);
+      assert.ok(postMvcLogout.headers.location.startsWith('/login'));
+      const mvcCookies = postMvcLogout.headers['set-cookie'] || [];
+      assert.ok(mvcCookies.some((c) => c.startsWith('alumni_token=;') || c.includes('Max-Age=0') || c.includes('Expires=')));
+
       const res = await request('POST', '/api/auth/logout');
       assert.strictEqual(res.status, 200);
       assert.strictEqual(res.json.status, 'success');
@@ -298,10 +354,10 @@ describe('Milestone 1: Authentication & RBAC', () => {
       // Ensure default admin account (tonay@alumni.edu) is seeded with admin role
       await seedDefaultAdmin();
 
-      // Log in as seeded default admin (tonay@alumni.edu)
+      // Log in as seeded default admin
       const adminLoginRes = await request('POST', '/api/auth/login', {
-        email: process.env.ADMIN_SEED_EMAIL || 'tonay@alumni.edu',
-        password: process.env.ADMIN_SEED_PASSWORD || 'Admin123!',
+        email: process.env.ADMIN_EMAIL || process.env.ADMIN_SEED_EMAIL || 'tonay@alumni.edu',
+        password: process.env.ADMIN_PASSWORD || process.env.ADMIN_SEED_PASSWORD || 'Admin123!',
       });
       assert.strictEqual(adminLoginRes.status, 200);
       adminToken = adminLoginRes.json.token;
@@ -396,7 +452,12 @@ describe('Milestone 1: Authentication & RBAC', () => {
         Authorization: `Bearer ${adminToken}`,
       });
       assert.strictEqual(listRes.status, 200);
-      assert.ok(listRes.json.users.some((u) => u.email === 'tonay@alumni.edu' && u.role === 'admin'));
+      const expectedAdminEmail = (
+        process.env.ADMIN_EMAIL ||
+        process.env.ADMIN_SEED_EMAIL ||
+        'tonay@alumni.edu'
+      ).toLowerCase();
+      assert.ok(listRes.json.users.some((u) => u.email === expectedAdminEmail && u.role === 'admin'));
 
       // Invalid role rejected with 400
       const badRoleRes = await request(

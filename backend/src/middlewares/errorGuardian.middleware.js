@@ -1,22 +1,16 @@
 /**
  * errorGuardian.middleware.js
- * 
+ *
  * Task 5: 5xx Guardian Middleware (Global Error Handler)
- * 
+ *
  * Registered as the absolute LAST middleware in Express with exactly 4 parameters (err, req, res, next).
  * Catches all unhandled synchronous/asynchronous runtime errors, database query failures,
  * and exceptions forwarded via next(err).
- * 
- * Standardized 5xx JSON Envelope:
- * {
- *   "status": "error",
- *   "error": "Internal Server Error",
- *   "message": "A server-side error occurred while processing your request.",
- *   "reason": err.message || "Unexpected server error",
- *   "path": req.originalUrl,
- *   "method": req.method,
- *   "stack": process.env.NODE_ENV === 'production' ? undefined : err.stack
- * }
+ *
+ * Security Invariant:
+ * - In production (NODE_ENV === 'production'), 5xx responses NEVER leak err.message or err.stack
+ *   in JSON or HTML. Production 5xx JSON returns strictly: {"status":"error","error":"internal error"}.
+ * - Full error details and stack traces are always persisted server-side to console.error and logs/error.log.
  */
 
 const logger = require('../utils/logger');
@@ -24,28 +18,43 @@ const config = require('../config/env');
 const { appendErrorLog } = require('../utils/fileLogger');
 
 /**
+ * Escapes HTML special characters to prevent reflected/stored XSS in error pages.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * 5xx Guardian Middleware (Global Error Handler)
- * 
+ *
  * @param {Error} err
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next
  */
 function errorGuardian(err, req, res, next) {
-  // Determine HTTP status code: use err.status or err.statusCode, defaulting strictly to 500
   const rawStatus = err.status || err.statusCode;
-  const statusCode = typeof rawStatus === 'number' && rawStatus >= 400 && rawStatus <= 599
-    ? rawStatus
-    : 500;
+  const statusCode =
+    typeof rawStatus === 'number' && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
 
+  const isProduction = process.env.NODE_ENV === 'production';
   const method = req.method || 'GET';
   const path = req.originalUrl || req.url || '/';
   const timestamp = new Date().toISOString();
 
-  // Log unhandled 5xx error details with timestamp to console.error
+  // Always log full unhandled 5xx error details server-side
   if (statusCode >= 500) {
-    console.error(`[${timestamp}] 5xx Server Error [${statusCode}] on ${method} ${path}:`, err.stack || err.message || err);
-    // Task 6: Persist 5xx server crash to logs/error.log asynchronously
+    console.error(
+      `[${timestamp}] 5xx Server Error [${statusCode}] on ${method} ${path}:`,
+      err.stack || err.message || err
+    );
     appendErrorLog({
       method,
       route: path,
@@ -63,7 +72,7 @@ function errorGuardian(err, req, res, next) {
       status: 'error',
       error: 'Validation failed',
       message: 'Malformed JSON payload in request body',
-      details: [err.message || 'Invalid JSON syntax in request body'],
+      details: ['Invalid JSON syntax in request body'],
     });
   }
 
@@ -78,6 +87,13 @@ function errorGuardian(err, req, res, next) {
   // 1. JSON / API client error responses
   if (isJsonExpected) {
     if (statusCode >= 500) {
+      if (isProduction) {
+        return res.status(statusCode).json({
+          status: 'error',
+          error: 'internal error',
+        });
+      }
+
       const responsePayload = {
         status: 'error',
         error: 'Internal Server Error',
@@ -87,14 +103,14 @@ function errorGuardian(err, req, res, next) {
         method,
       };
 
-      if (process.env.NODE_ENV !== 'production' && err.stack) {
+      if (err.stack) {
         responsePayload.stack = err.stack;
       }
 
       return res.status(statusCode).json(responsePayload);
     }
 
-    // Preserve 4xx client errors (ValidationError, NotFoundError, ConflictError)
+    // Preserve 4xx client errors (ValidationError, ForbiddenError, NotFoundError, ConflictError)
     return res.status(statusCode).json({
       status: 'error',
       error: err.name || 'Error',
@@ -104,6 +120,17 @@ function errorGuardian(err, req, res, next) {
   }
 
   // 2. Regular Browser / HTML client error responses
+  const safeStatus = escapeHtml(statusCode);
+  const safeTitle = statusCode >= 500 ? 'Internal Server Error' : 'An error occurred';
+  const safeDescription =
+    statusCode >= 500
+      ? 'A server-side error occurred while processing your request.'
+      : escapeHtml(err.message || 'Your request could not be completed.');
+  const safeReasonBlock =
+    statusCode >= 500 && isProduction
+      ? '<div class="error-reason">Internal error. Please try again later.</div>'
+      : `<div class="error-reason">${escapeHtml(err.message || 'Unexpected server error')}</div>`;
+
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   return res.status(statusCode).send(`
     <!DOCTYPE html>
@@ -111,7 +138,7 @@ function errorGuardian(err, req, res, next) {
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Error ${statusCode} | Alumni System</title>
+      <title>Error ${safeStatus} | Alumni System</title>
       <link rel="stylesheet" href="/css/tokens.css">
       <link rel="stylesheet" href="/css/style.css">
     </head>
@@ -121,14 +148,12 @@ function errorGuardian(err, req, res, next) {
           <a href="/home" class="brand" aria-label="Alumni Hub Home">
             <span class="brand-crest" aria-hidden="true">AH</span>
             <span>Alumni Hub</span>
-            <span class="brand-badge brand-badge-danger">Error ${statusCode}</span>
+            <span class="brand-badge brand-badge-danger">Error ${safeStatus}</span>
           </a>
           <nav class="primary-nav" aria-label="Primary navigation">
             <ul>
               <li><a href="/home">Home</a></li>
-              <li><a href="/users">Directory</a></li>
               <li><a href="/jobs">Opportunities</a></li>
-              <li><a href="/applications">Applications</a></li>
               <li><a href="/announcements">Bulletins</a></li>
             </ul>
           </nav>
@@ -138,14 +163,12 @@ function errorGuardian(err, req, res, next) {
         <div class="error-shell">
           <section class="error-card">
             <span class="badge badge-priority-urgent">System Guardian</span>
-            <h1 class="error-code">Error ${statusCode}</h1>
-            <h2 class="error-title">${statusCode >= 500 ? 'Internal Server Error' : 'An error occurred'}</h2>
+            <h1 class="error-code">Error ${safeStatus}</h1>
+            <h2 class="error-title">${safeTitle}</h2>
             <p class="error-desc">
-              ${statusCode >= 500 ? 'A server-side error occurred while processing your request.' : err.message}
+              ${safeDescription}
             </p>
-            <div class="error-reason">
-              ${err.message || 'Unexpected server error'}
-            </div>
+            ${safeReasonBlock}
             <div class="btn-group" style="justify-content: center;">
               <a href="/home" class="btn btn-primary">Return to Home</a>
               <a href="/jobs" class="btn btn-secondary">Browse Jobs</a>
@@ -158,5 +181,6 @@ function errorGuardian(err, req, res, next) {
   `);
 }
 
-module.exports = errorGuardian;
+errorGuardian.escapeHtml = escapeHtml;
 
+module.exports = errorGuardian;

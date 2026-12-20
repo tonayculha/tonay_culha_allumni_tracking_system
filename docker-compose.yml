@@ -33,11 +33,18 @@ services:
       PORT: 3000
       HOST: 0.0.0.0
       APP_NAME: ${APP_NAME:-Alumni Tracking System}
+      APP_URL: ${APP_URL:-http://localhost:3000}
       DB_HOST: ${DB_HOST:-alumni_postgres}
       DB_PORT: ${DB_PORT:-5432}
       DB_USER: ${DB_USER:-alumni_user}
       DB_PASSWORD: ${DB_PASSWORD:-alumni_secure_password}
       DB_NAME: ${DB_NAME:-alumni_db}
+      DB_SSL: ${DB_SSL:-false}
+      JWT_SECRET: ${JWT_SECRET:-alumni_hub_dev_jwt_secret_change_in_prod}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-86400}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-alumni_token}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-tonay@alumni.edu}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
       MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
       MAIL_PORT: ${MAIL_PORT:-2525}
       MAIL_USER: ${MAIL_USER:-}
